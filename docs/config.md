@@ -115,7 +115,7 @@ The categories a hand fix in `fixes.json` may use. The report counts fixed cells
 
 | Key | Default | Meaning |
 |---|---|---|
-| `zoom` | `4` | Enlargement of `*_zoom.png` previews and of `fixed_edit.png`. |
+| `zoom` | `4` | Enlargement of `*_zoom.png` previews and of `fixed_edit.png`. `convert_zoom.png` and `fixed_zoom.png` are enlarged further when needed, until their longer side reaches 600 px, and carry cell numbers. |
 | `gif_scale` | `3` | Enlargement of `<id>_preview.gif`. |
 | `gif_idle_loops` | `2` | How many times the idle plays before the other actions in the GIF. |
 | `gif_hold_last_ms` | `280` | Extra time (ms) on the last frame of every non-idle action in the GIF. |

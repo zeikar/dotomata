@@ -32,7 +32,7 @@ from .common import (CONFIG_NAME, PALETTE_SYMBOLS, Context, SpriteError, Unit, g
 from .build import verify
 from .convert import cells_per_color, convert_image, doubled_bottom_row
 from .fixes import apply_fixes, edit_notes, edits_from_png
-from .imaging import png_bytes, same_png
+from .imaging import png_bytes, ruled_zoom, same_png
 from .codexrun import _failure_reason, _result_png, count_image_calls
 from .parts import Art, init_parts, load_art
 from .reduce import _overlaps, reduce_grid, reference_image
@@ -695,6 +695,20 @@ def test_fix_roundtrip(tmp: Path, real: dict) -> None:
     edit_png = root / real["paths"]["preview"] / "T001" / "fixed_edit.png"
     img = np.array(Image.open(edit_png))
     expect(img.shape == (12, 10, 4) and (img[0:2, 0:2, 3] == 0).all(), "fixed_edit.png is not a transparent 2x render")
+    # The viewing copy is enlarged until its longer side reaches 600 px (here 100x) and has a 28 px ruler margin.
+    ruled = np.array(Image.open(edit_png.parent / "fixed_zoom.png"))
+    expect(ruled.shape == (6 * 100 + 28, 5 * 100 + 28, 3) and tuple(ruled[28 + 150, 28 + 150]) == (0xE0, 0xB0, 0x90),
+           f"fixed_zoom.png {ruled.shape}, cell (1,1) {tuple(ruled[178, 178])}")
+    # A 12x25 grid: 24x enlarged, a guide line at cell 10, labels in the margin, the corner left empty.
+    tall = np.zeros((25, 12, 4), np.uint8)
+    tall[..., 3] = 255
+    tall[..., :3] = (200, 40, 40)
+    r = ruled_zoom(tall, 2, (0x2B, 0x2B, 0x33))
+    guide = ((235 + 0x2B) // 2, (235 + 0x2B) // 2, (235 + 0x33) // 2)
+    expect(r.shape == (25 * 24 + 28, 12 * 24 + 28, 3) and tuple(r[28 + 5, 28 + 10 * 24]) == guide
+           and tuple(r[28 + 5, 28 + 10 * 24 + 1]) == (200, 40, 40) and (r[0:14, 0:28] == (0x2B, 0x2B, 0x33)).all()
+           and (r[0:14, 28 + 1:28 + 24] == 235).all(axis=2).any() and (r[28 + 10 * 24 + 1:28 + 11 * 24, 0:26] == 235).all(axis=2).any(),
+           "ruled_zoom: size, guide line, corner, labels 0 and 10")
     r = run_cli(root, "fix", "T001", "--from-png", str(edit_png), "--category", "other", "--reason", "none")
     expect(r.returncode == 0 and "appended 0 cell edits" in r.stdout, f"unedited PNG made edits: {r.stdout}{r.stderr}")
     img[0:2, 0:2] = (0x90, 0x90, 0x90, 255)  # cell (0,0) painted with palette color c

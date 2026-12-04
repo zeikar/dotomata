@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import io
+import math
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 
 def png_bytes(pixels: np.ndarray) -> bytes:
@@ -57,6 +58,48 @@ def flatten(rgba: np.ndarray, background) -> np.ndarray:
     mask = rgba[..., 3] == 255
     out[mask] = rgba[mask, 0:3]
     return out
+
+
+# A 25x36 grid at the 4x zoom came out 100x144 px, too small to read cell coordinates or a face from.
+RULED_MIN_SIDE = 600
+RULER_MARGIN = 28
+
+
+def ruled_zoom(rgba: np.ndarray, factor: int, background) -> np.ndarray:
+    """A grid's preview for finding cells by eye: enlarged by `factor`, or more so its longer side
+    reaches RULED_MIN_SIDE, on the background, with cell numbers along the top and left edges (as
+    often as they fit: every 5, 10, 20... cells), a tick per cell there, and, when cells are at
+    least 5 px, a guide line every 10 cells across the picture. Returns RGB."""
+    h, w = rgba.shape[:2]
+    k = max(factor, math.ceil(RULED_MIN_SIDE / max(h, w, 1)))
+    m = RULER_MARGIN
+    bg = tuple(int(c) for c in background)
+    img = Image.new("RGB", (w * k + m, h * k + m), bg)
+    img.paste(Image.fromarray(flatten(zoom(rgba, k), background)), (m, m))
+    draw = ImageDraw.Draw(img)
+    font = ImageFont.load_default(size=12)
+    # Ink that reads on the background, whatever colour the config gives it; guides halfway between.
+    ink = (20, 20, 20) if sum(w_ * c for w_, c in zip((299, 587, 114), bg)) > 128_000 else (235, 235, 235)
+    guide = tuple((a + b) // 2 for a, b in zip(ink, bg))
+    widest = font.getlength(str(max(w, h)))
+    step = next((s for s in (5, 10, 20, 50, 100, 200, 500) if s * k >= max(widest + 8, 14)), 1000)
+    for n in range(0, max(w, h) + 1):
+        major = n % 5 == 0
+        if n <= w:
+            x = min(m + n * k, img.width - 1)
+            draw.line([(x, m - (8 if major else 4)), (x, m - 1)], fill=ink)
+            if k >= 5 and n % 10 == 0 and 0 < n < w:
+                draw.line([(x, m), (x, m + h * k - 1)], fill=guide)
+            if n % step == 0 and n < w and x + 2 + font.getlength(str(n)) <= img.width:
+                draw.text((x + 2, 1), str(n), fill=ink, font=font)
+        if n <= h:
+            y = min(m + n * k, img.height - 1)
+            draw.line([(m - (8 if major else 4), y), (m - 1, y)], fill=ink)
+            if k >= 5 and n % 10 == 0 and 0 < n < h:
+                draw.line([(m, y), (m + w * k - 1, y)], fill=guide)
+            if n % step == 0 and n < h and y + 14 <= img.height:
+                draw.text((1, y + 1), str(n), fill=ink, font=font)
+    return np.asarray(img)
 
 
 def gif_bytes(frames: list[np.ndarray], durations_ms: list[int], background) -> bytes:

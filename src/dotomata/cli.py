@@ -26,7 +26,7 @@ from .common import (CONFIG_NAME, Context, SpriteError, grid_bytes, json_bytes, 
                      opaque, parse_hex, read_grid, read_json, render_rgba, sha256_file, to_hex, unit_paths_by_id, write_new)
 from .convert import cells_per_color, convert_image, doubled_bottom_row
 from .fixes import append_edits, edit_notes, edits_from_png, load_fixes
-from .imaging import flatten, load_rgba, png_bytes, zoom
+from .imaging import flatten, load_rgba, png_bytes, ruled_zoom, zoom
 from .parts import init_parts, load_art, load_fixed
 from .reduce import reduce_grid, reference_image
 
@@ -35,6 +35,12 @@ def preview_dir(ctx: Context, unit_path: str) -> Path:
     d = ctx.preview_dir / unit_path
     d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+def ruled_png(ctx: Context, rgba: np.ndarray) -> bytes:
+    """A grid's preview with cell numbers, to find cells by eye (convert_zoom.png, fixed_zoom.png)."""
+    p = ctx.project["preview"]
+    return png_bytes(ruled_zoom(rgba, p["zoom"], parse_hex(p["background"], "preview background")))
 
 
 def zoom_png(ctx: Context, rgba: np.ndarray) -> bytes:
@@ -128,7 +134,7 @@ def cmd_convert(ctx, args):
     write_new(out / "convert.json", json_bytes(conv_json), force)
     rows = np.nonzero(opaque(grid).any(axis=1))[0]
     zp = preview_dir(ctx, unit.path) / "convert_zoom.png"
-    zp.write_bytes(zoom_png(ctx, render_rgba(grid, palette)))
+    zp.write_bytes(ruled_png(ctx, render_rgba(grid, palette)))
     height = int(rows.max() - rows.min() + 1)
     target, status = gen_mod.height_status(ctx, unit, height)
     print(f"pixel size {info['pixel_size']}, grid {info['grid_size'][0]}x{info['grid_size'][1]}, "
@@ -248,7 +254,7 @@ def cmd_fix(ctx, args):
     total = int(opaque(fixed).sum())
     out = preview_dir(ctx, unit.path)
     (out / "fixed.txt").write_bytes(grid_bytes(fixed))
-    (out / "fixed_zoom.png").write_bytes(zoom_png(ctx, render_rgba(fixed, palette)))
+    (out / "fixed_zoom.png").write_bytes(ruled_png(ctx, render_rgba(fixed, palette)))
     # fixed_zoom.png sits on an opaque background for viewing; the transparent
     # copy is the one a user can edit and hand back to --from-png.
     (out / "fixed_edit.png").write_bytes(png_bytes(zoom(render_rgba(fixed, palette), ctx.project["preview"]["zoom"])))
