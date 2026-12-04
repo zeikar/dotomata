@@ -90,10 +90,10 @@ dotomata reduce botanist --candidate candidate_2.png
 dotomata generate botanist --batch 3 --design-from-file ref_80px_x12.png \
   --variant "Match the reference grid exactly: the sprite is 80 art pixels tall; every art pixel is a 12x12 square block in the output." \
   --variant "Keep the reference's block size and silhouette; only clean up and restore details. Do not resample to a finer grid." \
-  --variant "Treat this as a pixel-art cleanup pass of a 34x80 sprite: same canvas of blocks, same pose, fix the face, outline and small metal details."
+  --variant "Keep the reference's block size and silhouette exactly, one output block for each reference block; only sharpen the face and the outline. Do not resample to a finer grid."
 ```
 
-(`34` is the width from `ref_80px_x12.json`'s `grid_size`.) If a candidate already passes the height check in step 2, skip this step.
+If a candidate already passes the height check in step 2, skip this step.
 
 **4. Adopt** a candidate that passed (checkpoint 1):
 
@@ -410,10 +410,11 @@ Image models draw on their own pixel grid whatever size the prompt asks for (an 
    - `reduce <unit> --candidate candidate_N.png` converts the picked candidate at its own grid (same settings as `convert`, in memory) and shrinks it to the height check's target. If the figure raises a weapon or staff above its head, pass the whole figure's height with `--height` so that head to foot comes out at the target.
    - Each reduced cell takes the symbol covering most of it, except that when dark outline colours (luma under `outline_max_luminance`) cover at least `outline_min_share` of a non-transparent cell, the outline colour wins. A plain majority erased 1-px outlines when two cells merged.
    - The result is enlarged in `ref_block` squares with a `ref_margin_blocks` magenta margin into `ref_<H>px_x<block>.png`; `ref_*.json` records the source candidate's sha256, the convert and reduce settings, the tool versions and the image's sha256.
-   - Then `generate <unit> --batch 3 --design-from-file ref_<H>px_x<block>.png` with these three variants. `<W>` and `<H>` are the reference's grid size (`grid_size` in `ref_*.json`): the whole figure, including a weapon or staff raised above the head when `reduce` got `--height`.
+   - Then `generate <unit> --batch 3 --design-from-file ref_<H>px_x<block>.png` with these three variants. `<H>` is the reference's grid height (`grid_size[1]` in `ref_*.json`): the whole figure, including a weapon or staff raised above the head when `reduce` got `--height`.
      - `Match the reference grid exactly: the sprite is <H> art pixels tall; every art pixel is a <block>x<block> square block in the output.`
      - `Keep the reference's block size and silhouette; only clean up and restore details. Do not resample to a finer grid.`
-     - `Treat this as a pixel-art cleanup pass of a <W>x<H> sprite: same canvas of blocks, same pose, fix the face, outline and small metal details.`
+     - `Keep the reference's block size and silhouette exactly, one output block for each reference block; only sharpen the face and the outline. Do not resample to a finer grid.`
+   - In a batch of nine units (31 to 102 px), the two "Keep the reference's block size" sentences held the grid in all 13 runs that gave a picture. Keeping both gives a small unit two candidates to choose from at checkpoint 1. The first sentence missed 3 of 9: on units of 31 and 36 px, and on a 100 px unit where 100 blocks of 12 px did not fit the picture the model drew (it came back 81 px tall). A third sentence that asked for "a pixel-art cleanup pass" was redrawn at about two to seven times the height on three of the four units under 55 px (31, 36 and 52 px) and was dropped.
    - The comparison sheet shows every run, `FAIL` candidates labelled. The person is shown the `PASS` and `REVIEW` candidates, and **checkpoint 1** adopts one (`--record 1 --approve --candidate ...`). The model's block size may differ a little from the reference: `convert` finds the grid again.
 
 ### The height check
@@ -431,7 +432,7 @@ Image models draw on their own pixel grid whatever size the prompt asks for (an 
 - After a rejection, put the reason in `--note` for the next run. If only the size or pixel scale was wrong and the design is fine, go to the size pass: `--design-from` (the candidate itself as reference) did not hold the size reliably.
 - `generate` exits 1 when any run has an `error`, most often a run that gave no picture (a refusal, a usage limit, a timeout), even if the others gave usable candidates: read every run's result and the `unit total` it prints. How such runs are numbered and counted is under [One image per run](#one-image-per-run) and [Counting generations](#counting-generations). The `error` of a run with no picture (`codex finished without an image` when codex itself finished normally) ends with the cause the image tool reported in the run's session record, when there is one, such as `(moderation_blocked: Your request was rejected by the safety system. ... safety_violations=[violence].)`. Without a cause, look in the session record (`$CODEX_HOME/sessions/`).
 - Image models refuse some prompts as violent, and not always the same prompt. Describe weapons and hostile creatures by how they look, not by what they do to people: "a short wooden spear", not "sharpened, ready to poke"; leave out "raids travellers".
-- **A reference you prepared yourself**, such as art that is already a sprite at the target size, is used with `--design-from-file`: draw it as square blocks on magenta with a margin, like `reduce`'s output, and put it in the unit folder as `ref_<something>.png` (no record needed). Do not give it a name `reduce` writes (`ref_<H>px_x<block>.png`). Run it like a size pass: `--batch 3` with the three variants above, where `<W>`, `<H>` and `<block>` are its own size in blocks and its block size. There is no design pick (1a): its candidates go straight to checkpoint 1. It has no record, so the fallback below cannot adopt it.
+- **A reference you prepared yourself**, such as art that is already a sprite at the target size, is used with `--design-from-file`: draw it as square blocks on magenta with a margin, like `reduce`'s output, and put it in the unit folder as `ref_<something>.png` (no record needed). Do not give it a name `reduce` writes (`ref_<H>px_x<block>.png`). Run it like a size pass: `--batch 3` with the three variants above, where `<H>` and `<block>` are its own height in blocks and its block size. There is no design pick (1a): its candidates go straight to checkpoint 1. It has no record, so the fallback below cannot adopt it.
 - Where a reference picture and the text (`design`, `sprite_note`) disagree, the model follows the picture without saying so: fix the picture, not only the text.
 - At the generation cap, stop and ask (see [Caps](#caps)).
 
