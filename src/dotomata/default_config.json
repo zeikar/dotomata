@@ -67,7 +67,7 @@
     "codex_command": ["codex"],
     "model": "gpt-6-luna",
     "effort": "medium",
-    "timeout_seconds": 600,
+    "timeout_seconds": 540,
     "tool_instruction": "Use the image generation tool exactly once to draw the image described below. Do not retry and do not make variations, even if the result is imperfect. Do not save, copy or move any image file, and do not call the image tool a second time to fetch, show or return the picture: the result of your one call is collected automatically and nothing else is read. Reply with only the word done.",
     "common_prompt": "pixel art game sprite, SD chibi proportions (about 2.5 heads tall), one character only, full body, standing idle pose, side view facing right, clean 1px dark outlines, limited palette (about 16-24 colors), no anti-aliasing, crisp hard-edged pixels, classic fantasy RPG look, plain flat solid magenta (#FF00FF) background, no text, no shadow on the ground.",
     "size_sentence": "Draw the whole character, head to foot, about {height} pixels tall on a {cell_width}x{cell_height} pixel art grid, with big chunky pixels; no fine detail smaller than one pixel.",

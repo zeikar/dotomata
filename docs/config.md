@@ -135,7 +135,7 @@ Sprite generation and everything every kind of generation shares (codex command,
 | `codex_command` | `["codex"]` | Command that runs the Codex CLI. The environment variable `DOTOMATA_CODEX_CMD` replaces it (the selftest uses this for its fake codex). |
 | `model` | `gpt-6-luna` | Model passed to `codex exec -m`. It must be one your Codex account can use with image generation. |
 | `effort` | `medium` | Passed as `model_reasoning_effort`. |
-| `timeout_seconds` | `600` | A codex run that takes longer is stopped and recorded as failed (it still counts). The runs of a batch run at once, and `generation.json` is written only after the last one has finished. Claude Code stops a foreground command after 600 s: there, set this a little lower (say `540`) so a slow batch is recorded before the command is cut. |
+| `timeout_seconds` | `540` | A codex run that takes longer is stopped and recorded as failed (it still counts). The runs of a batch run at once, and `generation.json` is written only after the last one has finished. Claude Code stops a foreground command after 600 s, so the default stays below that: a slow batch is recorded before the command is cut. |
 | `tool_instruction` | (text) | First line of every prompt, for every kind: call the image tool exactly once, save nothing, reply with one word. See [one image per run](sprites.md#one-image-per-run). |
 | `common_prompt` | (text) | The sprite style: pixel art, proportions, side view facing right, outline, palette size, flat magenta background. |
 | `size_sentence` | (text) | Asks for the target height and cell. Placeholders `{height}`, `{cell_width}`, `{cell_height}`. |
