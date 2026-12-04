@@ -36,6 +36,15 @@
 /plugin install dotomata@dotomata
 ```
 
+To use a local clone instead (for example while changing dotomata), add it as a directory marketplace and install the plugin into your project, then run `/reload-plugins` in Claude Code:
+
+```sh
+claude plugin marketplace add /path/to/dotomata
+claude plugin install dotomata@dotomata --scope project
+```
+
+Declaring the marketplace only in the project's `.claude/settings.json` may not be picked up by `/reload-plugins` in a session that is already running; use the two commands above.
+
 The plugin adds two skills and an agent:
 
 - `/dotomata:sprite <unit>`: makes an animated sprite through three segments, stopping for you to adopt a candidate and to approve the final GIF.

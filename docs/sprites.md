@@ -117,7 +117,7 @@ Look at `sprites/out/botanist/convert_zoom.png`, write cell edits into `sprites/
 dotomata parts botanist --init
 ```
 
-Replace every `?` in `parts_mask.txt` with a part symbol (`h` head, `t` torso, `f` front arm, `b` back arm, `l` legs, `T` staff), fill in the joints in `parts.json`, and draw the fallen pose as a grid file referenced from `variants.down`. Then:
+Replace every `?` in `parts_mask.txt` (by hand, or on a big grid with a short script from rules) with a part symbol (`h` head, `t` torso, `f` front arm, `b` back arm, `l` legs, `T` staff), fill in the joints in `parts.json` (check the foot's x: a staff resting on the ground pulls it off the feet; see `parts.json` below; such a staff also needs `overrides`, see [Templates](#templates)), and draw the fallen pose as a grid file referenced from `variants.down`. Then:
 
 ```sh
 dotomata parts botanist       # parts_zoom.png: every layer side by side
@@ -175,11 +175,11 @@ build/sprites/<unit>/             sprite outputs: point paths.output at your eng
 | `rig` | no | A rig other than the kind's default, e.g. `"flyer"` for a flying creature. |
 | `design` | for generation | The character in English, without a name: silhouette, 3 to 5 main colours, one signature item, and what sets it apart from your other characters (hair, outfit, equipment, build). The sprite and the card art share it, so leave out anything about the medium (pixel size, head count). `generate` and `art generate` refuse a unit without it. |
 | `sprite_note` | no | Text only the sprite prompt needs (e.g. "reads as a round blob"); goes right before `design`, never into card art. |
-| `restore_details` | no | Unit-specific details to bring back in the size pass (shield rivets, a staff crystal). Added as `Also restore: ...` with `--design-from-file` only. |
+| `restore_details` | no | A string: unit-specific details to bring back in the size pass (shield rivets, a staff crystal). Added as `Also restore: ...` with `--design-from-file` only. |
 | `height` | no | This unit's own target height (whole art px, 1 up to the kind's foot y). Replaces the kind's height (and its reference unit) in the height check, `reduce`, the size sentence and the `--from-art` creature sentence. For a body that does not fit its kind's height. |
 | `height_reference` | no | `"kind"`: always compare with the kind's `height`, never with its reference unit. |
 | `equipment` | no | Equipment layers the unit carries, from its rig's `equipment` (humanoid: `weapon`, `shield`, `staff`, `bow`, `helmet`). Must match the mask: a listed layer needs cells, and cells need a listing. |
-| `actions` | for a sprite | `{action: template}`. A unit without `actions` (and not a palette swap) has card art only; sprite `build` and `verify` skip it. |
+| `actions` | for a sprite | `{action: template}`, e.g. a flyer's `{"idle": "flyer_idle", "attack": "flyer_attack", "hit": "flyer_hit", "down": "flyer_down"}`. Every action in the rig's `required_actions` must be there; the templates per rig are under [Templates](#templates). A unit without `actions` (and not a palette swap) has card art only; sprite `build` and `verify` skip it. |
 | `overrides` | no | Per-action changes to a template, see below. |
 | `airborne` | no | `{action: [frame indices]}` left out of the foot-row check (a jump). |
 | `name` | for the card art placeholder | English name, or a key into `paths.strings`. |
@@ -211,8 +211,9 @@ Other fields (a description, your own metadata) are ignored.
 
 - **Grid files (`*.txt`):** one line per row, one character per cell, every line the same length. `.` is transparent; every other character is a palette symbol.
 - **`palette.json`:** `{"colors": {"a": "#rrggbb", ...}, "merged_from": {...}}`. Symbols are `a-z`, `A-Z`, assigned dark to light. `merged_from` shows which k-means colours were merged into each symbol.
-- **`fixes.json`:** `{"edits": [{"cells": [[x, y], ...], "color": "a", "reason": "why", "category": "face"}]}`. `color` is a palette symbol or `.` (erase). `category` is one of `fix_categories`. A cell edited several times counts once, under its last edit's category, and only if it ends up different from the converted grid.
-- **`parts_mask.txt`:** same size as the fixed grid. Every opaque cell holds the symbol of the layer it belongs to; transparent cells hold `.`. `?` means not assigned yet and fails the build.
+- **`fixes.json`:** `{"edits": [{"cells": [[x, y], ...], "color": "a", "reason": "why", "category": "face"}]}`. `cells` are `[x, y]`, 0-based from the top left of `grid.txt` (the grid as converted and cropped). `color` is a palette symbol or `.` (erase); a symbol may also paint a transparent cell, but only inside `grid.txt`: the grid cannot grow past its edge. `category` is one of `fix_categories`. A cell edited several times counts once, under its last edit's category, and only if it ends up different from the converted grid.
+- **`parts_mask.txt`:** same size as the fixed grid. Every opaque cell holds the symbol of the layer it belongs to; transparent cells hold `.`. `?` means not assigned yet and fails the build. A rig part may have no cells (a beast without a tail); only the rig's foot part and the equipment listed in `unit.json` need some.
+- **`added`, swap and variant grids** use the unit's `palette.json` symbols, like `grid.txt`.
 
 | Rig | Mask symbols |
 |---|---|
@@ -224,10 +225,10 @@ Other fields (a description, your own metadata) are ignored.
 
 - **`parts.json`:**
   - `mask`: the mask file name (`parts_mask.txt`).
-  - `joints`: `{joint: [x, y]}` in grid cells. Every joint of the rig must be present (humanoid: `neck`, `shoulder`, `hand`, `hip`, `foot`; the other default rigs: `foot`). The foot's y must be the bottom row of the rig's `foot_part`; the foot point is where the figure is placed in the cell. The other joints must be cells inside the grid; they name where equipment hangs. `parts --init` writes the bottom row of the whole figure as the foot, which is wrong for a beast (its foot part is the back legs) and a flyer (its foot part is the torso): correct it.
-  - `added`: `{layer: grid file}`. Cells hidden in the generated pose that a motion reveals (the torso behind a shield). Same size as the grid; must not overlap the layer's existing cells. Counted as newly drawn cells.
-  - `swaps`: `{"layer@name": grid file}`. Alternative drawings of one layer that a template or override switches to (a raised arm, wings up). Same size as the grid.
-  - `variants`: `{name: {"file": grid file, "foot": [x, y]}}`. Whole-figure drawings for `replace` frames (the fallen pose, `down`). Any size, with their own foot point.
+  - `joints`: `{joint: [x, y]}` in grid cells. Every joint of the rig must be present (humanoid: `neck`, `shoulder`, `hand`, `hip`, `foot`; the other default rigs: `foot`). The foot's y must be the bottom row of the rig's `foot_part`; the foot point is where the figure is placed in the cell. The other joints must be cells inside the grid; they name where equipment hangs in the parent chain, and their coordinates are not used otherwise: a cell on the part is enough. `parts --init` writes the foot on the whole figure's bottom row, midway between that row's outermost cells, before any cell has a part: check both coordinates once the mask is assigned. Its y is wrong for a beast (its foot part is the back legs), a flyer (its foot part is the torso) and any figure with something lower than its feet (a fist, a claw). Its x counts whatever touches that row: a planted staff's tip pulls it far off the body. The foot's x is where the figure stands in the cell, so it decides how much room an attack has to move forward: put it under the middle of the body, between the feet (a flyer: under the middle of its torso).
+  - `added`: `{layer: grid file}`. Cells hidden in the generated pose that a motion reveals (the torso behind a shield, a weapon's shaft under the hand). Same size as the grid; must not overlap the layer's existing cells. Counted as newly drawn cells (`new cells occluded` in the `parts` output, `new_cells.occluded` in the report, whatever the layer's place in the draw order). An added cell shows wherever no layer drawn later covers it, at rest too: it cannot fill a place that is empty at rest. A see-through gap that opens only when parts move apart (a pinhole between a leg and an arm) is closed by moving cells from one part to the other in the mask, or with a swap. Nothing checks that added cells stay covered at rest or show only in the frames meant for them, or that a frame has no new hole: look at every frame. Which layers move against which is in the table under [Templates](#templates).
+  - `swaps`: `{"layer@name": grid file}`. Alternative drawings of one layer that a template or override switches to (a raised arm, wings up). A swap replaces the whole layer, its `added` cells included. Same size as the grid, so a swap cannot draw past the grid's edge: to reach farther (a club swung out past the grid, a wing tip already at the edge), draw the swap shifted inward and move the layer back with `offsets` in the same override frames (`"offsets": {"front_arm": [20, 0]}`). An override's offset replaces the template's offset for that layer rather than adding to it, so add the template's own value in; and everything hanging on the layer moves with it, so draw their swaps (the weapon on the hand) shifted the same way, or cancel the move on a layer without a swap (a shield) with the opposite offset.
+  - `variants`: `{name: {"file": grid file, "foot": [x, y]}}`. Whole-figure drawings for `replace` frames (the fallen pose, `down`). Any size, taller than the unit's `height` too, as long as it fits in the cell. `foot` is the variant's cell that lands on the kind's foot point: y is the index of its bottom row (the last row), x under the middle of the body.
 
 ## Rigs and motion templates
 
@@ -245,23 +246,50 @@ A rig is data in the config (`rigs`): its parts, joints, parent chain, draw orde
 
 ### Templates
 
+What each default template moves (`offsets` per layer). Where two overlapping layers move apart, the layer lower in the draw order needs `added` cells for what the upper one hid; `root` moves everything together and uncovers nothing, and a layer not listed follows its parent.
+
+| Template | Moves | Swaps or replaces |
+|---|---|---|
+| `humanoid_idle` | `torso` | |
+| `humanoid_hit` | `root`, `torso` | |
+| `guard_raise` | `torso`, `front_arm`, `weapon` | |
+| `sword_slash` | `root`, `torso` | arm and blade swaps from the unit's `overrides` |
+| `shield_bash` | `root`, `torso`, `front_arm`, `weapon` | |
+| `staff_cast` | `root`, `torso`, `front_arm` | |
+| `bow_shot` | `root`, `torso`, `front_arm`, `back_arm` | |
+| `slime_idle` | `body` | |
+| `slime_attack`, `slime_hit` | `root`, `body` | |
+| `beast_idle` | `torso` | |
+| `beast_attack` | `root`, `torso`, `head`, `front_legs` | |
+| `beast_hit` | `root`, `torso` | |
+| `flyer_idle` | `torso` | wings `@up`, `@down` |
+| `flyer_attack` | `root` | wings `@up`, `@down` |
+| `flyer_hit` | `root`, `torso` | wings `@up` |
+| `silhouette_idle` | `body` | |
+| `*_down` | | `replace` with the `down` variant |
+
 **Humanoid** (`humanoid`)
 
 - `humanoid_idle` (torso breathes), `humanoid_hit`, `humanoid_down` (the `down` variant), `guard_raise` (shield up, then held; for units with a shield).
 - One big action: `sword_slash`, `shield_bash`, `staff_cast` or `bow_shot`.
 - `shield_bash` and `staff_cast` move the body and front arm together; `shield_bash` pushes `root` forward (+x) to strike with the shield.
-- `sword_slash` moves only the body (`root`, `torso`). The arm and blade poses (raised, diagonal, extended) differ too much between characters for offsets to make a swing, so a sword unit draws them as `swaps` and puts them in its `overrides`.
+- `staff_cast` lifts the front arm up to `[4, -5]` against the torso, which detaches a drawn arm from the shoulder: staff units draw the raised arm as swaps (`front_arm@half` for frames 1 and 4, `front_arm@lift` for frames 2 and 3) and put them in their `overrides`. Keep the template's offset, which also lifts the staff on the hand, and draw each swap so the arm meets the shoulder after that offset.
+- **A staff resting on the ground** hangs on the hand, so every frame that lowers the torso pushes it below the foot row: `humanoid_idle` frames 1 to 3 by 1, 2 and 1 rows, and frame 0 of `humanoid_hit` and of `staff_cast` by 1. No check catches it (the foot-row check looks only at the legs). Cancel it with `staff` offsets in `overrides`, for example idle frame 2 `{"offsets": {"staff": [0, -2]}}`.
+- **Two-handed weapons:** the rig hangs a weapon on one hand (the front arm). For a weapon held in both hands, mask the far arm as `back_arm`. In each thrust frame of the `overrides`, give `back_arm` and `weapon` the same offset and leave `front_arm` at 0 (or subtract its offset from `weapon`, which already moves with it); draw `added` cells on `weapon` for the shaft hidden under the front hand. A thrust then needs no swaps.
+- `sword_slash` moves only the body (`root`, `torso`). The arm and blade poses (raised, diagonal, extended) differ too much between characters for offsets to make a swing, so a sword unit draws them as `swaps` and puts them in its `overrides`: one `front_arm@<pose>` and one `weapon@<pose>` per pose, both switched in the same frames (`"swap": {"front_arm": "raise", "weapon": "raise"}`).
 - `bow_shot`: the bow is in the front hand, drawn under the front arm like a staff; the back arm draws the string (`back_arm` offsets): nock, draw, release, with the strike on the release. `root` recoils slightly instead of stepping forward. No arrow is drawn.
 
 **Slime** (`slime`)
 
-- Parts `body` and `base`; the foot row is the bottom of `base`.
+- Parts `body` and `base`; the foot row is the bottom of `base`. The templates only move the body down or sideways (y is down), never up, and the body is drawn over the base, so a slime needs no `added` cells.
+- Split them below the face, and keep the base taller than the 2 rows the body sinks: a base of feet only is hidden entirely when the body sinks over it.
 - `slime_idle`, `slime_attack` (a body slam, moved with `root` x only so the base stays on the foot row), `slime_hit`, `slime_down`.
 
 **Beast** (`beast`, also the `boss` kind's default)
 
 - Parts `head`, `torso`, `front_legs`, `back_legs`, `tail`. Legs and torso hang on `root`, head and tail on the torso. Draw order: back legs, tail, torso, front legs, head.
 - The foot part is the back legs: they stay on the ground when the front legs lift in a pounce.
+- No template moves the tail against the torso: it follows the torso everywhere. Something lying over another part (grass over a front leg) goes to the part drawn later in the draw order, or it slides under when the two move apart.
 - `beast_idle` (torso breathes, head and tail follow, legs stay), `beast_attack` (crouch, then pounce and bite, moved with `root` x), `beast_hit`, `beast_down`.
 - A body nearly as big as its cell has little room to lunge forward; placing its foot joint under the middle of the body keeps the attack inside the cell.
 
@@ -314,8 +342,8 @@ A rig is data in the config (`rigs`): its parts, joints, parent chain, draw orde
 | `generate <unit> [--batch N] [--variant "..."]... [--from-art \| --reference <png> \| --design-from candidate_N.png \| --design-from-file ref_*.png] [--note "..."]...` | Starts N codex runs at once, one standing pose each. Comparison sheet `sprites/out/<unit>/batch_<first>-<last>.png`. | source |
 | `recheck <unit> candidate_N.png...` | Measures recorded candidates again with the current settings and rewrites only their three height fields. | source |
 | `reduce <unit> --candidate candidate_N.png [--height H] [--force]` | Size pass: converts the candidate at its own grid, shrinks it to the target height and writes `ref_<H>px_x<block>.png` and its record. The reduced grid goes to `sprites/out/<unit>/ref_*_grid.txt`. | source |
-| `convert <unit> [--candidate f \| --input path] [--preview] [--force]` | Image to `grid.txt`, `palette.json`, `convert.json`. The default input is the image adopted at checkpoint 1. `--preview` writes to the preview folder instead. | source |
-| `fix <unit> [--from-png <png> --category c --reason r]` | Applies `fixes.json` and counts fixed cells per category. Writes `fixed_zoom.png` (on a solid background, to look at), `fixed_edit.png` (transparent, enlarged, to edit and hand back) and `fixed.txt`. `--from-png` turns an edited `fixed_edit.png` into edits appended to `fixes.json`. | preview (and `fixes.json`) |
+| `convert <unit> [--candidate f \| --input path] [--preview] [--force]` | Image to `grid.txt`, `palette.json`, `convert.json`. The default input is the image adopted at checkpoint 1. `--preview` writes those three to the preview folder instead, to look at another candidate; they stay there until the next `--preview`. `convert_zoom.png` always goes to the preview folder, rewritten by every `convert`. | source |
+| `fix <unit> [--from-png <png> --category c --reason r]` | Applies `fixes.json` and counts fixed cells per category, with their share of the fixed grid's opaque cells (so erasing cells also shrinks the total). Writes `fixed_zoom.png` (on a solid background, to look at), `fixed_edit.png` (transparent, enlarged, to edit and hand back) and `fixed.txt`. `--from-png` turns an edited `fixed_edit.png` into edits appended to `fixes.json`. | preview (and `fixes.json`) |
 | `parts <unit> [--init] [--force]` | Splits the layers and checks them (`parts_zoom.png`). `--init` writes `parts_mask.txt` (all `?`) and a `parts.json` skeleton. | preview (`--init`: source) |
 | `assemble <unit>` | Builds every frame and runs every check, writing all outputs to the preview folder only. | preview |
 | `build <unit>... [--force]` | Writes the six outputs if every check passes. Also refreshes the unit's `art/dot_ref.png` if it has one. | output |
@@ -337,8 +365,8 @@ How `convert` turns a generated image into a grid. The settings are `convert` an
 3. **Sample cells.** Each cell is coloured from its middle (inside `cell_sample_margin`): transparent if background pixels win, otherwise the mean of its most common coarse colour bin.
 4. **Quantize.** Seeded k-means (`kmeans_k`, `seed`), then the closest pair of colours is merged until there are at most `max_colors` and no pair is closer than `merge_distance`.
 5. Isolated single cells are kept (`remove_isolated_cells` off): removing them erased pupils.
-6. **Crop** to the opaque cells. `grid.txt` is written exactly as converted; every fix goes into `fixes.json`, so `verify --convert` can check the conversion on its own.
-7. **Count pink edge cells**: opaque cells touching transparency or the grid edge whose colour still matches the pink rule. Printed as `pink edge cells N/M` and kept in `convert.json`. If N is not 0, fix those cells to the outline colour in the hand fixes.
+6. **Crop** to the opaque cells. `convert.json`'s `result` records the grid found: cell `[x, y]` of `grid.txt` starts at the input image's pixel (for an adopted reduced reference, the `ref_*.png`'s) `grid_offset + ([x, y] + crop_cells) * pixel_size` and is `pixel_size` wide. `grid.txt` is written exactly as converted; every fix goes into `fixes.json`, so `verify --convert` can check the conversion on its own.
+7. **Count pink edge cells**: opaque cells touching transparency or the grid edge whose colour still matches the pink rule. Printed as `pink edge cells N/M` and kept in `convert.json`. If N is not 0, fix those cells in the hand fixes: to the outline colour (usually the darkest symbol, `a`, since symbols go dark to light; check it in `convert_zoom.png`), or erase them where they sit outside a complete outline. N = 0 does not prove the edge clean: a darker magenta fringe (such as `#73053f`: blue only 58 above green, and farther than `max_distance` from the background) misses the rule, so look at the edge in `convert_zoom.png` too.
 
 ## Build checks
 
@@ -348,8 +376,8 @@ How `convert` turns a generated image into a grid. The settings are `convert` an
 - At most `palette.max_colors` colours.
 - Transparent background: every cell's 1-px border is empty. This also catches a drawing cut off at the cell edge.
 - Every frame is the kind's cell size.
-- **Height:** the opaque height of idle frame 0, without the rig's `height_excludes` layers (a flyer: without its wing swaps), is within `height_tolerance` of the target. The target is the unit's own `height` if set; else the kind's reference unit's built height if set, built, and not the unit itself (and the unit has no `height_reference: "kind"`); else the kind's `height`.
-- **Feet on the foot row:** in every frame except `feet_exempt_actions` and `airborne` frames, the bottom row of the foot part is the foot point's y.
+- **Height:** the opaque height of idle frame 0, without the rig's `height_excludes` layers (a flyer: its base wing drawings are measured, its wing swaps are not), is within `height_tolerance` of the target. The target is the unit's own `height` if set; else the kind's reference unit's built height if set, built, and not the unit itself (and the unit has no `height_reference: "kind"`); else the kind's `height`.
+- **Feet on the foot row** (`feet_on_baseline` in the report): in every frame except `feet_exempt_actions` and `airborne` frames, the bottom row of the foot part is the foot point's y. Other layers are not checked: a planted staff or a fist below that row passes.
 - **Air point** (flyer, instead of the foot row): in the same frames, the torso's bottom row is within `air_bob` of the air point.
 - A drawing that leaves the cell while assembling is an error; the big action's forward movement must fit inside the cell too.
 - **Motion rules:** each template's `action` and `rig` match, frame counts, strike frame range, airborne frame range and override frame numbers are valid, and every required action of the rig is present.
@@ -382,11 +410,11 @@ Image models draw on their own pixel grid whatever size the prompt asks for (an 
    - `reduce <unit> --candidate candidate_N.png` converts the picked candidate at its own grid (same settings as `convert`, in memory) and shrinks it to the height check's target. If the figure raises a weapon or staff above its head, pass the whole figure's height with `--height` so that head to foot comes out at the target.
    - Each reduced cell takes the symbol covering most of it, except that when dark outline colours (luma under `outline_max_luminance`) cover at least `outline_min_share` of a non-transparent cell, the outline colour wins. A plain majority erased 1-px outlines when two cells merged.
    - The result is enlarged in `ref_block` squares with a `ref_margin_blocks` magenta margin into `ref_<H>px_x<block>.png`; `ref_*.json` records the source candidate's sha256, the convert and reduce settings, the tool versions and the image's sha256.
-   - Then `generate <unit> --batch 3 --design-from-file ref_<H>px_x<block>.png` with these three variants (`<W>` is `grid_size[0]` in `ref_*.json`):
+   - Then `generate <unit> --batch 3 --design-from-file ref_<H>px_x<block>.png` with these three variants. `<W>` and `<H>` are the reference's grid size (`grid_size` in `ref_*.json`): the whole figure, including a weapon or staff raised above the head when `reduce` got `--height`.
      - `Match the reference grid exactly: the sprite is <H> art pixels tall; every art pixel is a <block>x<block> square block in the output.`
      - `Keep the reference's block size and silhouette; only clean up and restore details. Do not resample to a finer grid.`
      - `Treat this as a pixel-art cleanup pass of a <W>x<H> sprite: same canvas of blocks, same pose, fix the face, outline and small metal details.`
-   - Only candidates that pass the height check are shown; **checkpoint 1** adopts one (`--record 1 --approve --candidate ...`). The model's block size may differ a little from the reference: `convert` finds the grid again.
+   - The comparison sheet shows every run, `FAIL` candidates labelled. The person is shown the `PASS` and `REVIEW` candidates, and **checkpoint 1** adopts one (`--record 1 --approve --candidate ...`). The model's block size may differ a little from the reference: `convert` finds the grid again.
 
 ### The height check
 
@@ -394,14 +422,17 @@ Image models draw on their own pixel grid whatever size the prompt asks for (an 
 
 - `PASS`: within `height_tolerance` of the target.
 - `REVIEW`: taller, but the unit carries a layer of `height_excludes` and the measurement is at most target + `equipment_allowance`. The measurement includes the held item; judge head to foot at checkpoint 1.
-- `FAIL`: everything else. Parts are not split yet, so extra height cannot be traced to a held item; past the allowance the figure itself is too big. Not shown (except in the design pass), but counted.
+- `FAIL`: everything else. Parts are not split yet, so extra height cannot be traced to a held item; past the allowance the figure itself is too big. Not offered for adoption (the design pass shows it as a design; every comparison sheet shows it labelled), but counted.
 
 `recheck` measures recorded candidates again after you change the convert settings.
 
 ### Rejecting and redoing
 
 - After a rejection, put the reason in `--note` for the next run. If only the size or pixel scale was wrong and the design is fine, go to the size pass: `--design-from` (the candidate itself as reference) did not hold the size reliably.
-- A reference you prepared yourself goes into the unit folder as `ref_*.png` (no record needed) and is used with `--design-from-file`.
+- `generate` exits 1 when any run has an `error`, most often a run that gave no picture (a refusal, a usage limit, a timeout), even if the others gave usable candidates: read every run's result and the `unit total` it prints. How such runs are numbered and counted is under [One image per run](#one-image-per-run) and [Counting generations](#counting-generations). When codex itself finished normally, the `error` only says `codex finished without an image`; the cause (a safety refusal, a usage limit) is in the run's session record (`$CODEX_HOME/sessions/`).
+- Image models refuse some prompts as violent, and not always the same prompt. Describe weapons and hostile creatures by how they look, not by what they do to people: "a short wooden spear", not "sharpened, ready to poke"; leave out "raids travellers".
+- **A reference you prepared yourself**, such as art that is already a sprite at the target size, is used with `--design-from-file`: draw it as square blocks on magenta with a margin, like `reduce`'s output, and put it in the unit folder as `ref_<something>.png` (no record needed). Do not give it a name `reduce` writes (`ref_<H>px_x<block>.png`). Run it like a size pass: `--batch 3` with the three variants above, where `<W>`, `<H>` and `<block>` are its own size in blocks and its block size. There is no design pick (1a): its candidates go straight to checkpoint 1. It has no record, so the fallback below cannot adopt it.
+- Where a reference picture and the text (`design`, `sprite_note`) disagree, the model follows the picture without saying so: fix the picture, not only the text.
 - At the generation cap, stop and ask (see [Caps](#caps)).
 
 ### When the size pass keeps failing
@@ -453,7 +484,7 @@ The rules every `codex exec` run follows, for sprites, card art and backgrounds 
 ### One image per run
 
 - The first prompt line is `generation.tool_instruction`: call the image tool exactly once, do not retry, do not save, copy or move an image file, do not call the tool again to fetch or show the picture, reply with one word. Without a stated count, runs generated more than asked. When told to save the picture, a run that failed to save it generated again. When not told to save, a run would sometimes call the tool once more to "hand over" its picture, and that second call draws a different picture from a throwaway prompt. So nothing is saved by the model; the tool reads the picture from the session record ([Provenance](#provenance)).
-- The runs of a batch run at the same time, each in its own temp folder outside the project. Candidate numbers are reserved by the parent before any run starts (a number on disk or in the record is skipped). Only the parent writes the record, after every run has finished; failed runs are recorded and counted too.
+- The runs of a batch run at the same time, each in its own temp folder outside the project. Candidate numbers are reserved by the parent before any run starts (a number on disk or named as a candidate in the record is skipped), so a run that gave no picture leaves a gap in its batch (`candidate_1`, `candidate_3`) that a later batch fills. Only the parent writes the record, after every run has finished; failed runs are recorded too, and counted as below.
 - The i-th `--variant` is added to the i-th run as `For this candidate: ...`; more variants than runs is refused. `--note` goes to every run as `Changes from the previous candidate: ...`.
 - The sprite comparison sheet shows the candidates side by side at one height (`preview.batch_sheet_height`) with file name and height check. A run without an image is an empty panel with its error.
 

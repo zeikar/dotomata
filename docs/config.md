@@ -1,6 +1,6 @@
 # Configuration (`dotomata.json`)
 
-`dotomata init` writes the default config to `<root>/dotomata.json`. Every command reads it from there, or from the file `--config` names (relative to the current directory). Every path inside the config is relative to `--root` (default: the current directory). Sections the tool does not know are ignored, so you can keep your own keys in the same file.
+`dotomata init` writes the default config to `<root>/dotomata.json`. It always writes the default style: a project that already has a style of its own copies its prompts (`generation.common_prompt`, `generation.art_reference_sentences`, `art.common_prompt`, `bg.common_prompt`) into the new file by hand; nothing imports an older config. Every command reads it from there, or from the file `--config` names (relative to the current directory). Every path inside the config is relative to `--root` (default: the current directory). Sections the tool does not know are ignored, so you can keep your own keys in the same file.
 
 `dotomata --config dotomata.json selftest` runs the pipeline's own checks and, in addition, checks the templates, rigs and kinds of your config against the motion rules below.
 
@@ -50,6 +50,8 @@ A kind sets the cell every frame of a unit is drawn in, the height the unit shou
 | `rig` | Default rig for units of this kind. |
 
 Defaults: `humanoid` (128x96 cell, height 80, foot [52, 92]), `beast` (128x96, 52, [60, 92]), `slime` (128x96, 40, [60, 92]), `boss` (128x128, 112, [60, 124], rig `beast`). A unit's own `height` must be between 1 and its kind's foot y.
+
+A kind is only the fields above: `slime` suits any one-piece body whatever its size (give the unit its own `height`), and a big creature that needs a bigger cell gets a new kind. Add kinds freely. The kind's name is written into every `<id>_motion.json` (`kind`), so if your game reads meaning from it (a boss fight for `boss`), pick names with that in mind.
 
 Bigger cells cost more texture memory; the cell has to hold the farthest a big action moves the figure forward.
 
@@ -107,7 +109,7 @@ The size pass (`reduce`) and the block images it and `art dot-ref` write.
 
 ## `fix_categories`
 
-The categories a hand fix in `fixes.json` may use. The report counts fixed cells per category. Default: `face, hair, outline, armor, weapon, shield, staff, emblem, noise, other`.
+The categories a hand fix in `fixes.json` may use. The report counts fixed cells per category. Default: `face, hair, outline, armor, weapon, shield, staff, emblem, noise, other`. The default suits humanoids; a creature's signature feature (a horn, seed tufts) fits none of them, so add a category for it (say `feature`) rather than filing it under `other`.
 
 ## `preview`
 
@@ -133,7 +135,7 @@ Sprite generation and everything every kind of generation shares (codex command,
 | `codex_command` | `["codex"]` | Command that runs the Codex CLI. The environment variable `DOTOMATA_CODEX_CMD` replaces it (the selftest uses this for its fake codex). |
 | `model` | `gpt-6-luna` | Model passed to `codex exec -m`. It must be one your Codex account can use with image generation. |
 | `effort` | `medium` | Passed as `model_reasoning_effort`. |
-| `timeout_seconds` | `600` | A codex run that takes longer is stopped and recorded as failed (it still counts). |
+| `timeout_seconds` | `600` | A codex run that takes longer is stopped and recorded as failed (it still counts). The runs of a batch run at once, and `generation.json` is written only after the last one has finished. Claude Code stops a foreground command after 600 s: there, set this a little lower (say `540`) so a slow batch is recorded before the command is cut. |
 | `tool_instruction` | (text) | First line of every prompt, for every kind: call the image tool exactly once, save nothing, reply with one word. See [one image per run](sprites.md#one-image-per-run). |
 | `common_prompt` | (text) | The sprite style: pixel art, proportions, side view facing right, outline, palette size, flat magenta background. |
 | `size_sentence` | (text) | Asks for the target height and cell. Placeholders `{height}`, `{cell_width}`, `{cell_height}`. |
