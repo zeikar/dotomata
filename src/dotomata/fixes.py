@@ -49,6 +49,28 @@ def apply_fixes(grid: np.ndarray, palette: dict, edits: list[dict], categories: 
     return fixed, counts
 
 
+def edit_notes(grid: np.ndarray, edits: list[dict]) -> list[str]:
+    """Warnings about an edit list apply_fixes has accepted: edits that change no cell of the
+    result, and cells more than one edit touches (the last one wins)."""
+    fixed = grid.copy()
+    last_edit, touched_by = {}, {}
+    for n, edit in enumerate(edits):
+        for x, y in edit["cells"]:
+            fixed[y, x] = edit["color"]
+            last_edit[(x, y)] = n
+            touched_by.setdefault((x, y), []).append(n)
+    effective = {n for (x, y), n in last_edit.items() if fixed[y, x] != grid[y, x]}
+    notes = [f"edit {n} ({e['category']}: {e['reason']}) changes no cell of the result "
+             "(already that colour, or overwritten later)"
+             for n, e in enumerate(edits) if n not in effective]
+    shared = {cell: ns for cell, ns in touched_by.items() if len(set(ns)) > 1}
+    if shared:
+        (x, y), ns = next(iter(shared.items()))
+        notes.append(f"{len(shared)} cell{'s are' if len(shared) > 1 else ' is'} in more than one edit, the last one wins "
+                     f"(first: ({x},{y}) in edits {', '.join(map(str, sorted(set(ns))))})")
+    return notes
+
+
 def edits_from_png(fixed: np.ndarray, palette: dict, rgba: np.ndarray, category: str, reason: str, what: str) -> list[dict]:
     """Turns a user-edited PNG (1 or k pixels per cell) into edit entries."""
     h, w = fixed.shape

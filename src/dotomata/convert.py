@@ -53,6 +53,25 @@ def pink_edge_cells(grid: np.ndarray, palette: dict, cfg: dict) -> tuple[int, in
     return int(pink.sum()), int(edge.sum())
 
 
+def cells_per_color(grid: np.ndarray) -> dict[str, int]:
+    """{symbol: cell count}, by symbol."""
+    syms, counts = np.unique(grid[grid != TRANSPARENT], return_counts=True)
+    return {str(s): int(n) for s, n in zip(syms, counts)}
+
+
+def doubled_bottom_row(grid: np.ndarray, palette: dict) -> str | None:
+    """The darkest colour's symbol if the bottom two rows are the same, drawn only in that colour,
+    and the row above them differs: a one-block outline (a sole) read as two rows when the found
+    grid's blocks are a little smaller than the model's. A vertical line or a one-colour figure
+    repeats a third time and is not reported. Else None."""
+    if grid.shape[0] < 2 or not palette or (grid[-1] != grid[-2]).any():
+        return None
+    if grid.shape[0] >= 3 and (grid[-3] == grid[-2]).all():
+        return None
+    darkest = min(palette, key=lambda s: sum(w * v for w, v in zip((299, 587, 114), palette[s])))
+    return darkest if set(grid[-1].tolist()) - {TRANSPARENT} == {darkest} else None
+
+
 def _touches(mask: np.ndarray) -> np.ndarray:
     p = np.pad(mask, 1, constant_values=False)
     return p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]

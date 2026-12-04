@@ -188,26 +188,37 @@ def _check_height(ctx: Context, unit: Unit, candidate: Path, entry: dict) -> Non
     review only while the excess fits the rig's equipment_allowance (a raised
     weapon). Taller than that, the figure itself is too big and is dropped.
     """
-    target, _ = reference_height(ctx, unit)
     measured = candidate_height(ctx, candidate)
+    target, status = height_status(ctx, unit, measured)
     tol = ctx.project["height_tolerance"]
-    rig = ctx.project["rigs"].get(unit.data.get("rig") or ctx.project["kinds"][unit.kind].get("rig") or "", {})
-    carries_excluded = bool(set(unit.data.get("equipment", [])) & set(rig.get("height_excludes", [])))
-    allowance = rig["equipment_allowance"] if carries_excluded else 0
-    if abs(measured - target) <= tol:
-        status = "PASS"
-    elif carries_excluded and target + tol < measured <= target + allowance:
-        status = "REVIEW"
-    else:
-        status = "FAIL"
     entry["measured_height"] = measured
     entry["height_target"] = target
     entry["height_check"] = status
     if status == "FAIL":
         entry["adopted"] = False
         entry["reason"] = f"height {measured} vs {target}+-{tol}"
-        if carries_excluded and measured > target:
+        allowance = _equipment_allowance(ctx, unit)
+        if allowance and measured > target:
             entry["reason"] += f", over the equipment allowance +{allowance}"
+
+
+def _equipment_allowance(ctx: Context, unit: Unit) -> int:
+    """The rig's equipment_allowance if the unit carries a height_excludes layer, else 0."""
+    rig = ctx.project["rigs"].get(unit.data.get("rig") or ctx.project["kinds"][unit.kind].get("rig") or "", {})
+    carries_excluded = bool(set(unit.data.get("equipment", [])) & set(rig.get("height_excludes", [])))
+    return rig["equipment_allowance"] if carries_excluded else 0
+
+
+def height_status(ctx: Context, unit: Unit, measured: int) -> tuple[int, str]:
+    """(target, PASS / REVIEW / FAIL) for a whole-figure height, as the candidate height check judges it."""
+    target, _ = reference_height(ctx, unit)
+    tol = ctx.project["height_tolerance"]
+    allowance = _equipment_allowance(ctx, unit)
+    if abs(measured - target) <= tol:
+        return target, "PASS"
+    if allowance and target + tol < measured <= target + allowance:
+        return target, "REVIEW"
+    return target, "FAIL"
 
 
 HEIGHT_FIELDS = ("measured_height", "height_target", "height_check")

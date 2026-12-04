@@ -30,8 +30,8 @@ from .assemble import compose_frame, resolve_action, resolve_actions, total_offs
 from .common import (CONFIG_NAME, PALETTE_SYMBOLS, Context, SpriteError, Unit, grid_bytes, json_bytes, list_units, load_context,
                      load_unit, opaque, read_json, render_rgba, to_hex)
 from .build import verify
-from .convert import convert_image
-from .fixes import apply_fixes, edits_from_png
+from .convert import cells_per_color, convert_image, doubled_bottom_row
+from .fixes import apply_fixes, edit_notes, edits_from_png
 from .imaging import png_bytes, same_png
 from .codexrun import _failure_reason, _result_png, count_image_calls
 from .parts import Art, init_parts, load_art
@@ -392,6 +392,21 @@ def test_fixes(ctx: Context) -> None:
     fixed, counts = apply_fixes(grid, pal, edits, cats, "t")
     expect(counts["face"] == 1 and counts["noise"] == 0 and counts["weapon"] == 1, f"fix counts {counts}")
     expect(fixed[1, 1] == "b" and fixed[1, 2] == "a" and fixed[1, 4] == ".", "fixes not applied")
+    notes = edit_notes(grid, edits)
+    why = " changes no cell of the result (already that colour, or overwritten later)"
+    expect(notes == ["edit 1 (noise: undo one)" + why, "edit 2 (noise: already empty)" + why,
+                     "1 cell is in more than one edit, the last one wins (first: (2,1) in edits 0, 1)"], f"edit notes {notes}")
+    expect(edit_notes(grid, edits[:1] + edits[3:]) == [], "edits that each change their own cells got notes")
+    expect(cells_per_color(grid) == {"a": 2, "b": 4, "c": 2, "d": 2, "e": 2, "g": 4}, f"cells per colour {cells_per_color(grid)}")
+    sole = np.array([list(r) for r in [".bb.", "gggg", "gggg"]])
+    # Thin dark legs repeat over more rows than two (the tiny grid's two-row legs look like a doubled sole).
+    expect(doubled_bottom_row(sole, pal) == "g"
+           and not doubled_bottom_row(np.array([list(r) for r in [".bb.", "g..g", "g..g", "g..g"]]), pal)
+           and not doubled_bottom_row(np.array([list(r) for r in ["gggg", "gggg", "gggg"]]), pal)
+           and not doubled_bottom_row(np.array([list(r) for r in [".bb.", "gbbg", "gggg"]]), pal)
+           and not doubled_bottom_row(np.array([list(r) for r in [".bb.", "gggg", "ggg."]]), pal)
+           and not doubled_bottom_row(np.array([list(r) for r in [".bb.", "bbbb", "bbbb"]]), pal),
+           "doubled bottom row: two equal outline rows; thin legs, a solid figure, a foot over its sole, unequal rows, a lighter colour")
     expect_error(lambda: apply_fixes(grid, pal, [{"cells": [[9, 9]], "color": "a", "reason": "x", "category": "face"}],
                                      cats, "t"), "outside")
     expect_error(lambda: apply_fixes(grid, pal, [{"cells": [[0, 0]], "color": "z", "reason": "x", "category": "face"}],
@@ -688,6 +703,11 @@ def test_fix_roundtrip(tmp: Path, real: dict) -> None:
     expect(r.returncode == 0, f"fix --from-png rejected the edited fixed_edit.png: {r.stdout}{r.stderr}")
     edits = json.loads((root / "sprites/source/T001/fixes.json").read_text())["edits"]
     expect(edits == [{"cells": [[0, 0]], "color": "c", "reason": "user edit", "category": "other"}], f"edits {edits}")
+    (root / "sprites/source/T001/fixes.json").write_bytes(json_bytes({"edits": edits + [
+        {"cells": [[0, 0]], "color": "d", "reason": "second try", "category": "other"}]}))
+    r = run_cli(root, "fix", "T001")
+    expect(r.returncode == 0 and "warning: edit 0 (other: user edit) changes no cell" in r.stdout
+           and "warning: 1 cell is in more than one edit" in r.stdout, f"fix warnings: {r.stdout}{r.stderr}")
 
 
 def test_reduce_recheck_cli(tmp: Path, real: dict) -> None:

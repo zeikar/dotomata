@@ -23,9 +23,9 @@ from . import generate as gen_mod
 from . import refadopt
 from .assemble import assemble_unit
 from .common import (CONFIG_NAME, Context, SpriteError, grid_bytes, json_bytes, list_units, load_context, load_unit,
-                     opaque, parse_hex, read_json, render_rgba, sha256_file, to_hex, unit_paths_by_id, write_new)
-from .convert import convert_image
-from .fixes import append_edits, edits_from_png
+                     opaque, parse_hex, read_grid, read_json, render_rgba, sha256_file, to_hex, unit_paths_by_id, write_new)
+from .convert import cells_per_color, convert_image, doubled_bottom_row
+from .fixes import append_edits, edit_notes, edits_from_png, load_fixes
 from .imaging import flatten, load_rgba, png_bytes, zoom
 from .parts import init_parts, load_art, load_fixed
 from .reduce import reduce_grid, reference_image
@@ -129,9 +129,16 @@ def cmd_convert(ctx, args):
     rows = np.nonzero(opaque(grid).any(axis=1))[0]
     zp = preview_dir(ctx, unit.path) / "convert_zoom.png"
     zp.write_bytes(zoom_png(ctx, render_rgba(grid, palette)))
+    height = int(rows.max() - rows.min() + 1)
+    target, status = gen_mod.height_status(ctx, unit, height)
     print(f"pixel size {info['pixel_size']}, grid {info['grid_size'][0]}x{info['grid_size'][1]}, "
-          f"{info['colors']} colors, height {rows.max() - rows.min() + 1}, "
+          f"{info['colors']} colors, height {height} (target {target} +-{ctx.project['height_tolerance']}: {status}), "
           f"pink edge cells {info['pink_edge_cells']}/{info['edge_cells']}")
+    print("cells per colour: " + ", ".join(f"{s} {n}" for s, n in cells_per_color(grid).items()))
+    darkest = doubled_bottom_row(grid, palette)
+    if darkest:
+        print(f"warning: the bottom two rows are the same and only the darkest colour ({darkest}), over a different row: "
+              "a one-block sole may have been read as two rows")
     print(f"wrote {out}/grid.txt, palette.json, convert.json; preview {zp}")
     return 0
 
@@ -250,6 +257,9 @@ def cmd_fix(ctx, args):
     for c, n in counts.items():
         if n:
             print(f"  {c}: {n} ({100.0 * n / max(total, 1):.2f}%)")
+    for note in edit_notes(read_grid(unit.source / "grid.txt", f"unit '{unit.id}' grid.txt"),
+                           load_fixes(unit.source / "fixes.json")):
+        print(f"warning: {note}")
     print(f"preview {out}/fixed_zoom.png, edit and hand back {out}/fixed_edit.png, grid {out}/fixed.txt")
     return 0
 
