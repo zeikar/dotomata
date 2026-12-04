@@ -34,7 +34,7 @@ from .convert import convert_image
 from .fixes import apply_fixes, edits_from_png
 from .imaging import png_bytes, same_png
 from .codexrun import _result_png, count_image_calls
-from .parts import Art, load_art
+from .parts import Art, init_parts, load_art
 from .reduce import _overlaps, reduce_grid, reference_image
 
 DATA = Path(__file__).resolve().parent / "selftest_data"
@@ -577,6 +577,13 @@ def test_build_verify(tmp: Path, real: dict) -> None:
     expect_error(lambda: load_art(ctx, load_unit(ctx, "T001")), "not the bottom row")
     spec["joints"]["foot"] = [2, 5]
     parts.write_bytes(json_bytes(spec))
+    # Feet of unequal width: the bottom row's cells have their median inside the left foot (x=1);
+    # --init puts the foot between them, in the middle of the row's span.
+    feet = ["..cc...", ".aaaa..", "ggg...g"]
+    write_tiny_unit(root, "T009", feet, feet, TINY_JOINTS)  # the mask is rewritten by --init
+    init_parts(ctx, load_unit(ctx, "T009"), force=True)
+    foot = json.loads((root / "sprites/source/T009/parts.json").read_text())["joints"]["foot"]
+    expect(foot == [3, 2], f"parts --init foot {foot}, expected the middle of the bottom row's span [3, 2]")
     added = root / "sprites/source/T001/torso_added.txt"
     added.write_text("\n".join([".....", ".....", ".b.b.", "...b.", ".....", "....."]) + "\n")
     expect_error(lambda: load_art(ctx, load_unit(ctx, "T001")), "added 'torso' cell (1,2) is already part of that layer")

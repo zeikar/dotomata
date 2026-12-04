@@ -72,7 +72,10 @@ def init_parts(ctx: Context, unit: Unit, force: bool) -> list[str]:
     written.append("parts_mask.txt")
     ys, xs = np.nonzero(opaque(fixed))
     bottom = int(ys.max())
-    foot_x = int(np.median(xs[ys == bottom]))
+    # The middle of the bottom row's span, not the median of its cells: feet of unequal width
+    # put the median inside one foot. The mask is not assigned yet, so equipment on the row counts.
+    row = xs[ys == bottom]
+    foot_x = (int(row.min()) + int(row.max())) // 2
     joints = {j: None for j in rig["joints"]}
     joints["foot"] = [foot_x, bottom]
     write_new(unit.source / "parts.json",
