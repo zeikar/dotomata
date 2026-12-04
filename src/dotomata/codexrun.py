@@ -16,6 +16,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shlex
 import subprocess
 import tempfile
@@ -119,6 +120,29 @@ def _result_png(record: dict) -> tuple[bytes | None, bool]:
     return (data, False) if data.startswith(PNG_SIGNATURE) else (None, True)
 
 
+def _failure_reason(output) -> str | None:
+    """The cause in a failed image tool call's output: `<code or type>: <message>` (or the message
+    alone) from the API error it quotes (a safety refusal, a usage limit), else the first line of
+    the failure; None when the output reports no failure."""
+    parts = output if isinstance(output, list) else [output]
+    text = "\n".join(p.get("text", "") if isinstance(p, dict) else str(p) for p in parts)
+    start = text.find("image generation failed")
+    if start < 0:
+        return None
+    text = text[start:]
+    # The API error is JSON inside a quoted debug string: Some("{\n  \"error\": {...}}").
+    quoted = re.search(r'Some\((".*")\)', text, re.S)
+    try:
+        error = json.loads(json.loads(quoted.group(1)))["error"] if quoted else None
+    except (ValueError, TypeError, KeyError):
+        error = None
+    if isinstance(error, dict) and error.get("message"):
+        kind = error.get("code") or error.get("type")
+        return (f"{kind}: {error['message']}" if kind else str(error["message"]))[:300]
+    # Not that shape: the first line, with any escaped line breaks read as spaces.
+    return " ".join(text.replace("\\n", "\n").split("\n", 1)[0].split())[:300]
+
+
 def count_image_calls(stdout_text: str, home: Path) -> dict:
     """Counts image generations of one codex exec run and picks the run's picture.
 
@@ -141,6 +165,9 @@ def count_image_calls(stdout_text: str, home: Path) -> dict:
     what was asked for. A record whose result is not a PNG is skipped and
     counted in "broken_results". When no record carries bytes, the thread's own
     first generated_images file is used.
+
+    "failure" is the cause a failed image tool call reports (see _failure_reason),
+    or None.
 
     "tool_calls" counts the session's calls to the image tool themselves (a
     `custom_tool_call` whose input names image_gen). A call may fail without a
@@ -165,7 +192,7 @@ def count_image_calls(stdout_text: str, home: Path) -> dict:
     call_ids, extension_ids, rollout_file, generated = set(), set(), None, []
     record_images, broken = {}, set()  # by generation id
     seen = {}  # generation ids in the order they first appear, whatever their state
-    tool_calls = 0
+    tool_calls, image_call_ids, failure = 0, set(), None
     if thread_id:
         matches = sorted((home / "sessions").glob(f"*/*/*/rollout-*{thread_id}.jsonl"))
         if matches:
@@ -180,6 +207,10 @@ def count_image_calls(stdout_text: str, home: Path) -> dict:
                 if (rec.get("type") == "response_item" and payload.get("type") == "custom_tool_call"
                         and "image_gen" in str(payload.get("input", ""))):
                     tool_calls += 1
+                    image_call_ids.add(payload.get("call_id"))
+                if (rec.get("type") == "response_item" and payload.get("type") == "custom_tool_call_output"
+                        and payload.get("call_id") in image_call_ids and failure is None):
+                    failure = _failure_reason(payload.get("output"))
                 if rec.get("type") == "response_item" and payload.get("type") == "image_generation_call":
                     generation = payload
                     call_ids.add(payload.get("id") or f"anon-{len(call_ids)}")
@@ -221,6 +252,7 @@ def count_image_calls(stdout_text: str, home: Path) -> dict:
         "image_source": source,
         "broken_results": len(broken - record_images.keys()),  # a generation with a good copy was not skipped
         "tool_calls": tool_calls,
+        "failure": failure,
     }
 
 
@@ -342,8 +374,11 @@ def run_batch(ctx: Context, target: Target, prompts: list[str], run_variants: li
             entry["candidate"] = path.name
             entry["output_sha256"] = digest
             known[entry["output_sha256"]] = f"this batch ({path.name})"
-        elif not entry["error"]:
-            entry["error"] = "codex finished without an image"
+        else:
+            if not entry["error"]:
+                entry["error"] = "codex finished without an image"
+            if counted["failure"] and not had_image:
+                entry["error"] += f" ({counted['failure']})"
         results.append({"entry": entry, "workdir": str(run["workdir"]), "counted": counted,
                         "candidate": str(path) if entry["candidate"] else None})
 

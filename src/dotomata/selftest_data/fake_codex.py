@@ -26,6 +26,8 @@ Scenario (FAKE_CODEX_SCENARIO):
   untraced  prints exec_events_rollout.jsonl, writes a session log with no
             generation and nothing in generated_images/, and saves the image to
             ./candidate.png (a file nothing reads, so the run has no image)
+  refused   prints exec_events_rollout.jsonl and writes rollout_refused.jsonl: one
+            call to the image tool that the safety system rejected, no image
   noimage   prints exec_events_rollout.jsonl and exits 0 with no image and no
             session log, so the count cannot be confirmed
 FAKE_CODEX_SLEEP (seconds) holds each run open, so concurrent runs overlap.
@@ -76,7 +78,7 @@ def main() -> int:
     home = Path(os.environ["CODEX_HOME"])
     from_record = scenario in ("record", "recordbroken")
     events = HERE / ("exec_events_rollout.jsonl"
-                     if from_record or scenario in ("rollout", "noimage", "untraced", "callonly")
+                     if from_record or scenario in ("rollout", "noimage", "untraced", "callonly", "refused")
                      else "exec_events_json_item.jsonl")
     text = events.read_text(encoding="utf-8")
     fixture_thread = json.loads(text.splitlines()[0])["thread_id"]
@@ -104,6 +106,9 @@ def main() -> int:
         lines = (HERE / "rollout_extension_two_calls.jsonl").read_text(encoding="utf-8").splitlines(keepends=True)
         (session / f"rollout-2026-10-16T00-00-00-{thread}.jsonl").write_text(
             "".join(line for line in lines if '"kind":"image_gen.generation"' not in line), encoding="utf-8")
+    if scenario == "refused":
+        session.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(HERE / "rollout_refused.jsonl", session / f"rollout-2026-10-16T00-00-00-{thread}.jsonl")
     if scenario in ("rollout", "untraced"):
         session.mkdir(parents=True, exist_ok=True)
         rollout = (HERE / "rollout_two_calls.jsonl").read_text(encoding="utf-8")

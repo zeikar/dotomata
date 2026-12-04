@@ -429,7 +429,7 @@ Image models draw on their own pixel grid whatever size the prompt asks for (an 
 ### Rejecting and redoing
 
 - After a rejection, put the reason in `--note` for the next run. If only the size or pixel scale was wrong and the design is fine, go to the size pass: `--design-from` (the candidate itself as reference) did not hold the size reliably.
-- `generate` exits 1 when any run has an `error`, most often a run that gave no picture (a refusal, a usage limit, a timeout), even if the others gave usable candidates: read every run's result and the `unit total` it prints. How such runs are numbered and counted is under [One image per run](#one-image-per-run) and [Counting generations](#counting-generations). When codex itself finished normally, the `error` only says `codex finished without an image`; the cause (a safety refusal, a usage limit) is in the run's session record (`$CODEX_HOME/sessions/`).
+- `generate` exits 1 when any run has an `error`, most often a run that gave no picture (a refusal, a usage limit, a timeout), even if the others gave usable candidates: read every run's result and the `unit total` it prints. How such runs are numbered and counted is under [One image per run](#one-image-per-run) and [Counting generations](#counting-generations). The `error` of a run with no picture (`codex finished without an image` when codex itself finished normally) ends with the cause the image tool reported in the run's session record, when there is one, such as `(moderation_blocked: Your request was rejected by the safety system. ... safety_violations=[violence].)`. Without a cause, look in the session record (`$CODEX_HOME/sessions/`).
 - Image models refuse some prompts as violent, and not always the same prompt. Describe weapons and hostile creatures by how they look, not by what they do to people: "a short wooden spear", not "sharpened, ready to poke"; leave out "raids travellers".
 - **A reference you prepared yourself**, such as art that is already a sprite at the target size, is used with `--design-from-file`: draw it as square blocks on magenta with a margin, like `reduce`'s output, and put it in the unit folder as `ref_<something>.png` (no record needed). Do not give it a name `reduce` writes (`ref_<H>px_x<block>.png`). Run it like a size pass: `--batch 3` with the three variants above, where `<W>`, `<H>` and `<block>` are its own size in blocks and its block size. There is no design pick (1a): its candidates go straight to checkpoint 1. It has no record, so the fallback below cannot adopt it.
 - Where a reference picture and the text (`design`, `sprite_note`) disagree, the model follows the picture without saying so: fix the picture, not only the text.
@@ -549,7 +549,7 @@ A run's picture is taken only from that run's own codex thread. When models were
 | `selftest_refadopt.py` | Adopting a reduced reference: refusals, records, `convert` and `verify --convert`. |
 | `selftest_rigs.py` | Beast, flyer and bow with the real rigs and templates: draw order, breathing and wing beat, strike frames, the air point, height. |
 | `selftest_art.py` | Card art and backgrounds: prompts, `dot_ref.png`, `--from-art`, separate counts and caps, adoption and bust refusals, build and `verify`, placeholders, recolour, cover-fit. |
-| `selftest_provenance.py` | Which picture a run gets, and `invalidate`. |
+| `selftest_provenance.py` | Which picture a run gets, the cause of a refused call, and `invalidate`. |
 
 ## Following the workflow from any tool
 

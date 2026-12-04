@@ -141,6 +141,13 @@ def test_provenance(tmp: Path, real: dict) -> None:
     expect(r.returncode != 0 and e["candidate"] is None and "without an image" in (e["error"] or "")
            and e["image_generation_calls"] == 1, f"image tool call without a known generation: {e} {r.stdout}")
 
+    # A refused call: the cause the session record gives goes into the error, and the call is charged.
+    r = cli("bg", "generate", "field", FAKE_CODEX_SCENARIO="refused")
+    e = record(bg_src / "bg_generation.json")[-1]
+    expect(r.returncode != 0 and e["candidate"] is None and e["image_generation_calls"] == 1
+           and "moderation_blocked: Your request was rejected by the safety system" in (e["error"] or "")
+           and "safety_violations=[violence]" in r.stdout, f"refusal cause missing: {e} {r.stdout}{r.stderr}")
+
     # Backgrounds share the adoption check.
     r = cli("bg", "invalidate", "field", "--candidate", "bg_candidate_1.png", "--reason", "copied")
     expect(r.returncode == 0, f"bg invalidate: {r.stderr}")
@@ -150,7 +157,7 @@ def test_provenance(tmp: Path, real: dict) -> None:
 
 TESTS = [
     ("provenance: own thread's image (session record, then its folder), workdir file never read, a broken record "
-     "skipped, an image tool call with no known generation charged, duplicates across records and in a batch, "
+     "skipped, an image tool call with no known generation charged, a refusal's cause in the error, duplicates across records and in a batch, "
      "invalid not adopted",
      lambda real_ctx, tmp: test_provenance(tmp, real_ctx.project)),
 ]

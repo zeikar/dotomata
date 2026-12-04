@@ -33,7 +33,7 @@ from .build import verify
 from .convert import convert_image
 from .fixes import apply_fixes, edits_from_png
 from .imaging import png_bytes, same_png
-from .codexrun import _result_png, count_image_calls
+from .codexrun import _failure_reason, _result_png, count_image_calls
 from .parts import Art, init_parts, load_art
 from .reduce import _overlaps, reduce_grid, reference_image
 
@@ -802,6 +802,22 @@ def test_generate(tmp: Path, real: dict) -> None:
                       ({"status": "generating", "result": "iVBORw0KGgo="}, (None, False)),
                       ({"status": "completed"}, (None, False))):
         expect(_result_png(rec) == want, f"_result_png({rec}) = {_result_png(rec)}")
+
+    # The cause of a failed image tool call, from the text its output carries.
+    def api_error(error: dict) -> str:
+        body = json.dumps({"error": error}, indent=2)
+        return f"Script error:\nimage generation failed: http 400 Bad Request: Some({json.dumps(body)})"
+    for output, want in (
+            ([{"text": "Script failed\n"}, {"text": api_error({"message": 'Bad "thing", here.', "code": "x_code"})}],
+             'x_code: Bad "thing", here.'),
+            (api_error({"message": "You've hit your usage limit.", "type": "usage_limit", "code": None}),
+             "usage_limit: You've hit your usage limit."),
+            (api_error({"code": "c", "message": "last field"}), "c: last field"),
+            ("Script error:\nimage generation failed: error sending request\nmore", "image generation failed: error sending request"),
+            ('image generation failed: Some("{\\n broken', 'image generation failed: Some("{'),
+            ("image generation failed: " + "x" * 400, "image generation failed: " + "x" * 275),
+            ([{"text": "Script completed\nOutput:\n"}, {"text": "{}"}], None)):
+        expect(_failure_reason(output) == want, f"_failure_reason({output!r}) = {_failure_reason(output)!r}, want {want!r}")
 
     # Which record's bytes are the run's picture, on session records written here.
     def png(tag: bytes) -> bytes:
