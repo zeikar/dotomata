@@ -35,6 +35,7 @@ class Art:
     variants: dict[str, tuple[np.ndarray, tuple[int, int]]] = field(default_factory=dict)
     fix_counts: dict[str, int] = field(default_factory=dict)
     new_cells: dict[str, dict[str, int]] = field(default_factory=dict)
+    added: dict[str, np.ndarray] = field(default_factory=dict)  # per layer: mask of its `added` cells
 
 
 def rig_for(ctx: Context, unit: Unit) -> tuple[str, dict]:
@@ -127,6 +128,7 @@ def load_art(ctx: Context, unit: Unit) -> Art:
             raise SpriteError(f"{what}: equipment '{name}' is not a layer of rig '{rig_name}'")
 
     new_cells = {"occluded": {}, "swaps": {}, "variants": {}}
+    added_masks = {}
     for layer, file in spec.get("added", {}).items():
         if layer not in rig_layers(rig):
             raise SpriteError(f"{what}: added cells for unknown layer '{layer}'")
@@ -138,6 +140,7 @@ def load_art(ctx: Context, unit: Unit) -> Art:
             raise SpriteError(f"{what}: added '{layer}' cell ({x},{y}) is already part of that layer")
         layers[layer] = np.where(opaque(added), added, base)
         new_cells["occluded"][layer] = int(opaque(added).sum())
+        added_masks[layer] = opaque(added)
 
     for name in equipment:
         if name not in layers:
@@ -181,7 +184,7 @@ def load_art(ctx: Context, unit: Unit) -> Art:
         new_cells["variants"][name] = int(opaque(drawing).sum())
 
     return Art(unit_id=unit.id, rig_name=rig_name, palette=palette, fixed=fixed, layers=layers, joints=joints,
-               swaps=swaps, variants=variants, fix_counts=fix_counts, new_cells=new_cells)
+               swaps=swaps, variants=variants, fix_counts=fix_counts, new_cells=new_cells, added=added_masks)
 
 
 def _same_size_grid(unit: Unit, file: str, shape, palette) -> np.ndarray:

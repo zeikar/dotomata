@@ -26,7 +26,8 @@ import numpy as np
 from PIL import Image
 
 from . import checks
-from .assemble import compose_frame, resolve_action, resolve_actions, total_offsets
+from .assemble import (assemble_unit, compose_frame, enclosed, motion_warnings, pieces, resolve_action,
+                       resolve_actions, total_offsets)
 from .common import (CONFIG_NAME, PALETTE_SYMBOLS, Context, SpriteError, Unit, grid_bytes, json_bytes, list_units, load_context,
                      load_unit, opaque, read_json, render_rgba, to_hex)
 from .build import verify
@@ -602,6 +603,41 @@ def test_build_verify(tmp: Path, real: dict) -> None:
     added = root / "sprites/source/T001/torso_added.txt"
     added.write_text("\n".join([".....", ".....", ".b.b.", "...b.", ".....", "....."]) + "\n")
     expect_error(lambda: load_art(ctx, load_unit(ctx, "T001")), "added 'torso' cell (1,2) is already part of that layer")
+
+
+def test_motion_warnings(tmp: Path, real: dict) -> None:
+    """assemble's warnings: cells below the foot row, holes and loose pieces against the rest pose,
+    added cells that show at rest."""
+    ring = np.array([list(r) for r in [".....", ".aaa.", ".a.a.", ".aaa.", "....."]])
+    expect(enclosed(ring) == (1, 1) and pieces(ring) == 1, "ring: one closed-in cell, one piece")
+    expect(enclosed(np.array([list(r) for r in ["aaa", "a.a", "a.a"]])) == (0, 0), "an open gap is not closed in")
+    expect(enclosed(np.array([list(r) for r in [".......", ".aaaaa.", ".a.a.a.", ".aaaaa.", "......."]])) == (2, 2),
+           "two pinholes are two regions")
+    expect(pieces(np.array([list(r) for r in ["a..", ".a.", "..a"]])) == 1
+           and pieces(np.array([list(r) for r in ["a.a", "...", "a.a"]])) == 4, "pieces are 8-connected")
+    root = tmp / "warn"
+    project = tiny_project(real)
+    project["kinds"]["tiny"].update(cell=[10, 13], foot=[4, 9])
+    write_project(root, project)
+    ctx = load_context(root)
+    write_tiny_unit(root, "T001", TINY_GRID, TINY_MASK, TINY_JOINTS)
+    unit = load_unit(ctx, "T001")
+    art = load_art(ctx, unit)
+    expect(motion_warnings(ctx, unit, art, assemble_unit(ctx, unit, art)) == [], "the tiny unit should warn about nothing")
+    # A weapon tip below the feet, the body lifted off the legs in idle frame 1, a torso cell added in the open
+    # and one under the front arm, which changes nothing at rest.
+    write_tiny_unit(root, "T002", TINY_GRID + ["....d"], TINY_MASK + ["....W"], TINY_JOINTS,
+                    unit_extra={"overrides": {"idle": {"frames": {"1": {"offsets": {"torso": [0, -2]}}}}}},
+                    grids={"torso_added.txt": ["b....", ".....", "...b.", ".....", ".....", ".....", "....."]},
+                    parts_extra={"added": {"torso": "torso_added.txt"}})
+    unit = load_unit(ctx, "T002")
+    art = load_art(ctx, unit)
+    notes = motion_warnings(ctx, unit, art, assemble_unit(ctx, unit, art))
+    # The tip hangs on the hand: lifted with the body in idle frame 1, and cut off from the legs when it sinks in frame 2.
+    expect(notes == ["cells below the foot row (y 9) in standing frames: idle_0 (1), idle_2 (1), idle_3 (1)"
+                     " (at rest too: the drawing itself reaches below the feet)",
+                     "more separate pieces than at rest (1): idle_1 (3), idle_2 (2)",
+                     "1 added 'torso' cells change the rest pose, first at (0,0)"], f"warnings {notes}")
 
 
 def test_build_checks(tmp: Path, real: dict) -> None:
@@ -1321,6 +1357,8 @@ def run(config: Path | None = None) -> int:
         ("fix: fixed_edit.png round trip through --from-png", lambda tmp: test_fix_roundtrip(tmp, real_ctx.project)),
         ("build/verify/palette-swap/parts on a tiny unit", lambda tmp: test_build_verify(tmp, real_ctx.project)),
         ("build: height excludes, feet and airborne, reference unit", lambda tmp: test_build_checks(tmp, real_ctx.project)),
+        ("assemble warnings: below the foot row, holes and pieces against the rest pose, added cells at rest",
+         lambda tmp: test_motion_warnings(tmp, real_ctx.project)),
         ("generate: counts, prompt size, reference modes, height status, no overwrite, cap, checkpoint gating", lambda tmp: test_generate(tmp, real_ctx.project)),
         ("generate: batch reservation, concurrency, variants, cap, partial failure, design file", lambda tmp: test_generate_batch(tmp, real_ctx.project)),
         ("verify: same pixels under another PNG compression match; a changed pixel, mode, depth or extra chunk does not", lambda tmp: test_same_png()),

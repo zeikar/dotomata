@@ -8,7 +8,8 @@ lowers the torso also lowers the head, arms, helmet and shield.
 from __future__ import annotations
 
 import copy
-from dataclasses import dataclass
+from collections import deque
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -232,3 +233,96 @@ def measure_height(ctx: Context, unit: Unit, art: Art, assembled: list[Assembled
                               exclude=set(rig["height_excludes"]), what=f"unit '{unit.id}' idle frame 0")
     rows = np.nonzero(opaque(canvas).any(axis=1))[0]
     return int(rows.max() - rows.min() + 1)
+
+
+# ---------------------------------------------------------------- warnings
+
+def _components(mask: np.ndarray, diagonal: bool) -> np.ndarray:
+    """Labels the connected True regions of mask (0 = not in mask), 4- or 8-connected."""
+    labels = np.zeros(mask.shape, np.int32)
+    h, w = mask.shape
+    steps = [(-1, 0), (1, 0), (0, -1), (0, 1)] + ([(-1, -1), (-1, 1), (1, -1), (1, 1)] if diagonal else [])
+    n = 0
+    for y0, x0 in zip(*np.nonzero(mask)):
+        if labels[y0, x0]:
+            continue
+        n += 1
+        labels[y0, x0] = n
+        queue = deque([(y0, x0)])
+        while queue:
+            y, x = queue.popleft()
+            for dy, dx in steps:
+                ny, nx = y + dy, x + dx
+                if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not labels[ny, nx]:
+                    labels[ny, nx] = n
+                    queue.append((ny, nx))
+    return labels
+
+
+def enclosed(canvas: np.ndarray) -> tuple[int, int]:
+    """(regions, cells) of transparency the figure closes in: not 4-connected to the cell's border."""
+    labels = _components(~opaque(canvas), diagonal=False)
+    outside = set(np.unique(np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]]))) - {0}
+    inside = (labels > 0) & ~np.isin(labels, list(outside))
+    return len(np.unique(labels[inside])), int(inside.sum())
+
+
+def pieces(canvas: np.ndarray) -> int:
+    """Separate pieces of the drawing (8-connected)."""
+    return int(_components(opaque(canvas), diagonal=True).max())
+
+
+def motion_warnings(ctx: Context, unit: Unit, art: Art, assembled: list[Assembled]) -> list[str]:
+    """What the build checks do not catch, compared with the rest pose (idle frame 0): standing
+    frames with cells below the foot row (a planted staff, a fist), frames with more see-through
+    cells closed in (more regions or more cells) or more separate pieces than at rest (a part cut
+    loose by an offset), and `added` cells that change the rest pose (for a flyer, its swap-free
+    base pose, as the height check measures it). Frames that replace the figure (the down pose)
+    are skipped."""
+    rig = ctx.project["rigs"][art.rig_name]
+    kind = ctx.project["kinds"][unit.kind]
+    foot_y = kind["foot"][1]
+    idle = next((a for a in assembled if a.action.name == "idle"), None)
+    if idle is None:
+        return []
+    rest = idle.frames[0]
+    rest_holes, rest_pieces = enclosed(rest), pieces(rest)
+    below, holes, loose = [], [], []
+    for a in assembled:
+        for i, (frame, spec) in enumerate(zip(a.frames, a.action.frames)):
+            if "replace" in spec:
+                continue
+            name = f"{a.action.name}_{i}"
+            standing = a.action.name not in ctx.project["feet_exempt_actions"] and i not in a.action.airborne
+            if standing and opaque(frame[foot_y + 1:]).any():
+                below.append(f"{name} ({int(opaque(frame[foot_y + 1:]).sum())})")
+            regions, cells = enclosed(frame)
+            if regions > rest_holes[0] or cells > rest_holes[1]:
+                holes.append(f"{name} ({regions} in {cells} cells)")
+            if (n := pieces(frame)) > rest_pieces:
+                loose.append(f"{name} ({n})")
+    notes = []
+    if below:
+        at_rest = " (at rest too: the drawing itself reaches below the feet)" if any(b.startswith("idle_0 ") for b in below) else ""
+        notes.append(f"cells below the foot row (y {foot_y}) in standing frames: {', '.join(below)}{at_rest}")
+    if holes:
+        notes.append(f"more see-through holes closed in by the figure than at rest ({rest_holes[0]} in {rest_holes[1]} cells): "
+                     + ", ".join(holes))
+    if loose:
+        notes.append(f"more separate pieces than at rest ({rest_pieces}): {', '.join(loose)}")
+    anchor = stand_anchor(kind, rig, f"unit '{unit.id}'")
+    frame0 = idle.action.frames[0]
+    if "air_height" in rig:
+        frame0 = {k: v for k, v in frame0.items() if k != "swap"}
+    what = f"unit '{unit.id}' idle frame 0"
+    pose, _ = compose_frame(art, rig, frame0, tuple(kind["cell"]), anchor, what=what)
+    fx, fy = art.joints["foot"]
+    for layer, mask in art.added.items():
+        without, _ = compose_frame(replace(art, layers={**art.layers, layer: np.where(mask, TRANSPARENT, art.layers[layer])}),
+                                   rig, frame0, tuple(kind["cell"]), anchor, what=what)
+        changed = np.argwhere(pose != without)
+        if len(changed):
+            dx, dy = total_offsets(rig, frame0.get("offsets", {}), what)[layer]
+            y, x = changed[0] - np.array([anchor[1] - fy + dy, anchor[0] - fx + dx])
+            notes.append(f"{len(changed)} added '{layer}' cells change the rest pose, first at ({x},{y})")
+    return notes
