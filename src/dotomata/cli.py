@@ -313,9 +313,10 @@ def cmd_assemble(ctx, args):
         print(f"  {'PASS' if ok else 'FAIL'} {name}: {detail}")
     for note in motion_warnings(ctx, unit, art, assembled):
         print(f"  warning: {note}")
-    print("  free cells inside the cell border, fewest per action:")
-    for line in frame_room(assembled):
-        print(f"    {line}")
+    if (room := frame_room(assembled)):
+        print("  free cells inside the cell border, fewest per action (-1: on the border, which fails):")
+        for line in room:
+            print(f"    {line}")
     print(f"preview {out}/{unit.id}_zoom.png and {out}/{unit.id}_preview.gif (nothing written to paths.output)")
     return 0 if all(ok for _, ok, _ in results) else 1
 
