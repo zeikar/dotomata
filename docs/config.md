@@ -137,15 +137,15 @@ Sprite generation and everything every kind of generation shares (codex command,
 | `effort` | `medium` | Passed as `model_reasoning_effort`. |
 | `timeout_seconds` | `540` | A codex run that takes longer is stopped and recorded as failed (it still counts). The runs of a batch run at once, and `generation.json` is written only after the last one has finished. Claude Code stops a foreground command after 600 s, so the default stays below that: a slow batch is recorded before the command is cut. |
 | `tool_instruction` | (text) | First line of every prompt, for every kind: call the image tool exactly once, save nothing, reply with one word. See [one image per run](sprites.md#one-image-per-run). |
-| `common_prompt` | (text) | The sprite style: pixel art, proportions, side view facing right, outline, palette size, flat magenta background. |
+| `common_prompt` | `humanoid`, `creature` | The sprite style: pixel art, proportions, pose, side view facing right, outline, palette size, flat magenta background. `humanoid` (SD chibi, standing) for units of kind `humanoid`, `creature` (an idle battle stance, standing or hovering) for every other kind, as with `art_reference_sentences`; other keys are ignored. A single text instead goes to every unit. A humanoid that flies still gets the humanoid text: say in its `sprite_note` that it hovers. |
 | `size_sentence` | (text) | Asks for the target height and cell. Placeholders `{height}`, `{cell_width}`, `{cell_height}`. |
 | `scale_reference_sentence` | (text) | Sent with `generate --reference`. |
 | `design_reference_sentence` | (text) | Sent with `generate --design-from`. |
 | `design_file_sentence` | (text) | Sent with `generate --design-from-file` (the size pass). |
-| `art_reference_sentences` | `humanoid`, `creature` | Sent with `generate --from-art`: `humanoid` for humanoid units, `creature` (placeholder `{height}`) for every other kind. |
+| `art_reference_sentences` | `humanoid`, `creature` | Sent with `generate --from-art`: `humanoid` for units of kind `humanoid`, `creature` (placeholder `{height}`) for every other kind. |
 | `banned_terms` | game and artist names | A prompt containing one of these (case-insensitive), from any part including `--note` and `--variant`, is refused before codex runs. |
 
-The sprite prompt is: `tool_instruction`, then `Image: ` + `common_prompt` + `size_sentence` + the unit's `sprite_note` + `design`, then optional lines for `--note`, the reference sentence, `restore_details` and `--variant`. Edit `common_prompt` to change the sprite style; keep the magenta background, which `convert` keys out.
+The sprite prompt is: `tool_instruction`, then `Image: ` + the unit's `common_prompt` + `size_sentence` + the unit's `sprite_note` + `design`, then optional lines for `--note`, the reference sentence, `restore_details` and `--variant`. Edit `common_prompt` to change the sprite style; keep the magenta background, which `convert` keys out.
 
 ## `art`
 

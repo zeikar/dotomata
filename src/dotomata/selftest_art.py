@@ -90,6 +90,21 @@ def test_prompts(real_ctx: Context) -> None:
                f"own height {own}: the prompt does not ask for {height} px: {prompt}")
     expect_error(lambda: build_prompt(ctx, Unit("X", {"id": "X", "kind": "tiny", "prompt": "old"}, Path(".")), [], None),
                  "has no 'design'")
+    # The style sentence is picked per body type; a single text (an older config) goes to every unit.
+    pair = gen["common_prompt"]
+    humanoid = Unit("H", {"id": "H", "kind": "humanoid", "design": "THE DESIGN."}, Path("."))
+    expect(pair["creature"] in build_prompt(ctx, unit, [], None) and "chibi" not in build_prompt(ctx, unit, [], None)
+           and pair["humanoid"] in build_prompt(ctx, humanoid, [], None), "common_prompt not picked per body type")
+    gen["common_prompt"] = "ONE STYLE."
+    expect("Image: ONE STYLE. " in build_prompt(ctx, unit, [], None) and "Image: ONE STYLE. " in build_prompt(ctx, humanoid, [], None),
+           "a single common_prompt text is not used for every unit")
+    gen["common_prompt"] = {"humanoid": "only one"}
+    expect_error(lambda: build_prompt(ctx, unit, [], None), "common_prompt must be")
+    gen["common_prompt"] = pair
+    # The size pass's face sentence names every eye and a highlight in each open one, not one highlighted eye.
+    face = build_prompt(ctx, unit, [], "design-file")
+    expect("every eye it has, open or closed as drawn, each open eye with its own highlight" in face
+           and "(eye with highlight, mouth)" not in face, f"design file sentence: {face}")
 
 
 def test_art(tmp: Path, real: dict) -> None:
@@ -148,7 +163,8 @@ def test_art(tmp: Path, real: dict) -> None:
         expect(part in p, f"art prompt lacks '{part[:40]}': {p}")
     expect("V-TWO" not in p and "V-TWO" in record[1]["prompt"] and "For this candidate" not in record[2]["prompt"],
            "variants landed in the wrong runs")
-    expect("SPRITE-ONLY" not in p and real["generation"]["common_prompt"] not in p, "sprite text in the art prompt")
+    expect("SPRITE-ONLY" not in p and not any(t in p for t in real["generation"]["common_prompt"].values()),
+           "sprite text in the art prompt")
     expect(record[0]["reference"]["mode"] == "dot", f"reference record {record[0]['reference']}")
     expect(record[0]["style_reference"] == {"path": project["art"]["style_reference"], "sha256": sha256_file(style)},
            f"style reference record {record[0].get('style_reference')}")

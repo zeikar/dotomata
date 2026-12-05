@@ -43,14 +43,14 @@ def build_prompt(ctx: Context, unit: Unit, notes: list[str], reference_mode: str
     # Without a stated size the AI drew a humanoid about 132 px tall against the 80 px target.
     size = gen["size_sentence"].format(height=drawn_height(ctx, unit), cell_width=kind["cell"][0],
                                        cell_height=kind["cell"][1])
-    # sprite_note holds what only the pixel sprite needs (chibi proportions, a slime
-    # read as a blob), so the shared design stays medium-neutral for the card art.
+    # sprite_note holds what only the pixel sprite needs (a slime read as a blob, a humanoid
+    # that hovers), so the shared design stays medium-neutral for the card art.
     note = unit.data.get("sprite_note")
     if note is not None and (not isinstance(note, str) or not note.strip()):
         raise SpriteError(f"unit '{unit.id}': sprite_note must be a non-empty string")
     description = (note.strip() + " " + design) if note else design
     lines = [gen["tool_instruction"],
-             "Image: " + gen["common_prompt"] + " " + size + " " + description]
+             "Image: " + common_prompt(ctx, unit) + " " + size + " " + description]
     if notes:
         lines.append("Changes from the previous candidate: " + " ".join(notes))
     if reference_mode is not None:
@@ -69,13 +69,29 @@ def build_prompt(ctx: Context, unit: Unit, notes: list[str], reference_mode: str
     return prompt
 
 
+def body_type(unit: Unit) -> str:
+    """'humanoid' for the humanoid kind, else 'creature': the key of the sentence pairs."""
+    return "humanoid" if unit.kind == "humanoid" else "creature"
+
+
+def common_prompt(ctx: Context, unit: Unit) -> str:
+    """generation.common_prompt: one text for every unit, or a {humanoid, creature} pair (a slime or a
+    flyer told it is a chibi standing 2.5 heads tall had to contradict that in its sprite_note)."""
+    value = ctx.project["generation"]["common_prompt"]
+    if isinstance(value, str):
+        return value
+    if not isinstance(value, dict) or not all(isinstance(value.get(k), str) for k in ("humanoid", "creature")):
+        raise SpriteError("generation.common_prompt must be a text or {\"humanoid\": text, \"creature\": text}")
+    return value[body_type(unit)]
+
+
 def reference_sentence(ctx: Context, unit: Unit, mode: str) -> str:
     gen = ctx.project["generation"]
     if mode != "art":
         return gen[REFERENCE_SENTENCES[mode]]
     # The card art has normal proportions and faces the viewer: a person is redrawn
     # as the SD battle sprite, a creature at its height (its own, or its kind's).
-    if unit.kind == "humanoid":
+    if body_type(unit) == "humanoid":
         return gen["art_reference_sentences"]["humanoid"]
     return gen["art_reference_sentences"]["creature"].format(height=drawn_height(ctx, unit))
 

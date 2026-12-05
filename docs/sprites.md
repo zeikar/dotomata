@@ -500,7 +500,7 @@ The rules every `codex exec` run follows, for sprites, card art and backgrounds 
 
 ### Prompts
 
-- Sprite prompt: `Image: ` + `common_prompt` + size sentence + `sprite_note` + `design`, then `--note`, the reference sentence, `Also restore: ...` and the variant. The size sentence uses the unit's target height and cell; without it, a first candidate came back about 132 px tall against 80. The model still draws on its own grid, which is what the size pass fixes.
+- Sprite prompt: `Image: ` + `common_prompt` (the humanoid or the creature one) + size sentence + `sprite_note` + `design`, then `--note`, the reference sentence, `Also restore: ...` and the variant. The size sentence uses the unit's target height and cell; without it, a first candidate came back about 132 px tall against 80. The model still draws on its own grid, which is what the size pass fixes.
 - Never put the name of an existing game, studio or artist in a prompt. A prompt (variants included) containing a `banned_terms` entry is refused before codex runs.
 
 ### Reference images
@@ -518,7 +518,7 @@ A sprite run takes at most one reference, and every run of a batch gets the same
 
 ### The codex run
 
-- Each run is `codex exec --skip-git-repo-check -c project_doc_max_bytes=0 --json -m <model> -c model_reasoning_effort=<effort> --sandbox workspace-write -C <temp folder>`, started in a temp folder outside the project so no project instructions file reaches the prompt. References go in with `-i`.
+- Each run is `codex exec --skip-git-repo-check -c project_doc_max_bytes=0 --json -m <model> -c model_reasoning_effort=<effort> --sandbox workspace-write -C <temp folder>`, started in a temp folder outside the project so no project instructions file reaches the prompt. Codex's own global instructions (`$CODEX_HOME/AGENTS.md`) still reach it: keep anything there that would change a drawing out of it. References go in with `-i`.
 - The prompt goes through standard input, because `-i` takes several values and would swallow a positional prompt.
 - Model, effort and timeout are `generation.model`, `generation.effort` and `generation.timeout_seconds`. Each run's `--json` events are kept in its temp folder (`codex_events.jsonl`), never in the project.
 
