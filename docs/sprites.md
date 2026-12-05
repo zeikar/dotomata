@@ -267,6 +267,11 @@ What each default template moves (`offsets` per layer). Where two overlapping la
 | `flyer_hit` | `root`, `torso` | wings `@up` |
 | `silhouette_idle` | `body` | |
 | `*_down` | | `replace` with the `down` variant |
+| `humanoid_blink`, `beast_blink` | | `head@blink` |
+| `slime_blink` | | `body@blink` |
+| `flyer_blink` | | `torso@blink`, wings `@up` (as idle frame 0) |
+
+**Blink** (`blink`, optional, every rig but the silhouette): one frame, idle frame 0 with the part that holds the eyes swapped to its `@blink` drawing (eyes closed; the rest of that part as it is), 120 ms. The unit draws that swap: the same size as the grid, the whole part with only the eyes changed. A figure without visible eyes leaves the action out. How a consumer plays it is under [The motion JSON](#the-motion-json).
 
 **Humanoid** (`humanoid`)
 
@@ -332,6 +337,7 @@ What each default template moves (`offsets` per layer). Where two overlapping la
 - `foot` is the foot point inside the cell, the same in every frame: place the unit by it.
 - `strike_frame` is `-1` for actions without a strike. `template` names the template that made the action, so a consumer can choose a sound or effect by the kind of attack.
 - `display_scale` is the config's on-screen enlargement hint.
+- `blink`, when present, is not a loop: play it now and then between two idle loops (in place of idle frame 0, which it matches except for the eyes), for example after a random 2 to 5 seconds of idle, then go back to idle. Played every loop it blinks far too often.
 - Import the sheet with nearest-neighbour filtering and no compression so the pixels stay crisp.
 
 ## Commands

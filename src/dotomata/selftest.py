@@ -524,6 +524,17 @@ def test_motion_rules(real_ctx: Context) -> None:
                    f"rig {rig} requires {name} but has no template for it")
     for kind, k in p["kinds"].items():
         expect(k["rig"] is None or k["rig"] in p["rigs"], f"kind {kind} uses unknown rig {k['rig']}")
+    # A blink is idle frame 0 with the eyes closed: the engine shows it between two idle loops,
+    # so any other offset or swap would make the figure jump.
+    for tname, t in p["templates"].items():
+        if t["action"] != "blink":
+            continue
+        rest = next(i for i in p["templates"].values() if i["rig"] == t["rig"] and i["action"] == "idle")["frames"][0]
+        frame = t["frames"][0]
+        closed = {layer: name for layer, name in frame.get("swap", {}).items() if rest.get("swap", {}).get(layer) != name}
+        expect(frame.get("offsets", {}) == rest.get("offsets", {}) and closed and set(closed.values()) == {"blink"}
+               and all(layer in p["rigs"][t["rig"]]["parts"] for layer in closed),
+               f"template {tname} is not the rig's idle frame 0 with one part swapped to @blink: {frame}")
 
 
 def run_cli(root: Path, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
@@ -638,6 +649,19 @@ def test_motion_warnings(tmp: Path, real: dict) -> None:
     unit = load_unit(ctx, "T001")
     art = load_art(ctx, unit)
     expect(motion_warnings(ctx, unit, art, assemble_unit(ctx, unit, art)) == [], "the tiny unit should warn about nothing")
+    # A blink frame is the rest pose with only the head's swap drawn in.
+    project["templates"]["tiny_blink"] = {"action": "blink", "rig": "tiny", "frames": [{"swap": {"head": "blink"}}]}
+    write_project(root, project)
+    ctx = load_context(root)
+    write_tiny_unit(root, "T003", TINY_GRID, TINY_MASK, TINY_JOINTS,
+                    unit_extra={"actions": {"idle": "tiny_idle", "blink": "tiny_blink", "down": "tiny_down"}},
+                    grids={"head_blink.txt": [".....", ".ag..", ".....", ".....", ".....", "....."]},
+                    parts_extra={"swaps": {"head@blink": "head_blink.txt"}})
+    unit = load_unit(ctx, "T003")
+    art = load_art(ctx, unit)
+    by_name = {a.action.name: a for a in assemble_unit(ctx, unit, art)}
+    changed = np.argwhere(by_name["blink"].frames[0] != by_name["idle"].frames[0])
+    expect([a for a in by_name] == ["idle", "blink", "down"] and len(changed) == 1, f"blink frame differs in {changed.tolist()}")
     # A weapon tip below the feet, the body lifted off the legs in idle frame 1, a torso cell added in the open
     # and one under the front arm, which changes nothing at rest.
     write_tiny_unit(root, "T002", TINY_GRID + ["....d"], TINY_MASK + ["....W"], TINY_JOINTS,

@@ -21,7 +21,7 @@
 3. **Pixel grid and palette**: the background is keyed out, the model's pixel grid is found and colours are reduced to a small palette.
 4. **Hand fixes**: cell-level edits in a list (from an agent, or painted by you), counted per category.
 5. **Parts and rig**: each cell is assigned to a part; joints, hidden cells and alternative drawings are added.
-6. **Motions**: idle, attack, hit, guard and down are assembled from templates.
+6. **Motions**: idle, attack, hit, guard, down and an optional blink are assembled from templates.
 7. **Output**: sheet, mask, motion JSON and previews, after every check passes.
 
 ## Requirements

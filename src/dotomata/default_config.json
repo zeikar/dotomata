@@ -16,8 +16,8 @@
     "boss": {"cell": [128, 128], "height": 112, "foot": [60, 124], "reference_unit": null, "rig": "beast"}
   },
   "height_tolerance": 2,
-  "action_order": ["idle", "attack", "hit", "guard", "down"],
-  "frames": {"idle": 4, "attack": 6, "hit": 2, "guard": 2, "down": 1},
+  "action_order": ["idle", "blink", "attack", "hit", "guard", "down"],
+  "frames": {"idle": 4, "blink": 1, "attack": 6, "hit": 2, "guard": 2, "down": 1},
   "required_actions": {
     "humanoid": ["idle", "attack", "hit", "down"],
     "slime": ["idle", "attack", "hit", "down"],
@@ -163,6 +163,14 @@
     }
   },
   "templates": {
+    "humanoid_blink": {
+      "action": "blink",
+      "rig": "humanoid",
+      "frame_ms": 120,
+      "frames": [
+        {"swap": {"head": "blink"}}
+      ]
+    },
     "humanoid_idle": {
       "action": "idle",
       "rig": "humanoid",
@@ -234,6 +242,14 @@
         {"offsets": {}}
       ]
     },
+    "slime_blink": {
+      "action": "blink",
+      "rig": "slime",
+      "frame_ms": 120,
+      "frames": [
+        {"swap": {"body": "blink"}}
+      ]
+    },
     "slime_idle": {
       "action": "idle",
       "rig": "slime",
@@ -284,6 +300,14 @@
         {"offsets": {}}
       ]
     },
+    "beast_blink": {
+      "action": "blink",
+      "rig": "beast",
+      "frame_ms": 120,
+      "frames": [
+        {"swap": {"head": "blink"}}
+      ]
+    },
     "beast_idle": {
       "action": "idle",
       "rig": "beast",
@@ -320,6 +344,14 @@
       "action": "down",
       "rig": "beast",
       "frames": [{"replace": "down"}]
+    },
+    "flyer_blink": {
+      "action": "blink",
+      "rig": "flyer",
+      "frame_ms": 120,
+      "frames": [
+        {"swap": {"torso": "blink", "front_wing": "up", "back_wing": "up"}}
+      ]
     },
     "flyer_idle": {
       "action": "idle",
