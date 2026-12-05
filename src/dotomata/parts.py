@@ -60,11 +60,15 @@ def load_fixed(ctx: Context, unit: Unit):
     return fixed, palette, counts
 
 
-def init_parts(ctx: Context, unit: Unit, force: bool) -> list[str]:
-    """Writes a parts_mask.txt with every opaque cell unassigned, and a parts.json skeleton."""
+def init_parts(ctx: Context, unit: Unit, force: bool, fill: str | None = None) -> list[str]:
+    """Writes a parts_mask.txt with every opaque cell unassigned ('?', or the rig symbol `fill`, so a big
+    mask needs only the other parts painted over it), and a parts.json skeleton."""
     fixed, _, _ = load_fixed(ctx, unit)
-    _, rig = rig_for(ctx, unit)
-    mask = np.where(opaque(fixed), "?", TRANSPARENT)
+    rig_name, rig = rig_for(ctx, unit)
+    if fill is not None and fill not in rig["mask_symbols"]:
+        raise SpriteError(f"unit '{unit.id}': --fill '{fill}' is not a mask symbol of rig '{rig_name}' "
+                          f"({', '.join(f'{s} {n}' for s, n in rig['mask_symbols'].items())})")
+    mask = np.where(opaque(fixed), fill or "?", TRANSPARENT)
     existing = [n for n in ("parts_mask.txt", "parts.json") if (unit.source / n).exists()]
     if existing and not force:
         raise SpriteError(f"unit '{unit.id}': refusing to overwrite {existing} (pass --force to replace them)")

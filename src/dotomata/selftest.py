@@ -600,6 +600,12 @@ def test_build_verify(tmp: Path, real: dict) -> None:
     init_parts(ctx, load_unit(ctx, "T009"), force=True)
     foot = json.loads((root / "sprites/source/T009/parts.json").read_text())["joints"]["foot"]
     expect(foot == [3, 2], f"parts --init foot {foot}, expected the middle of the bottom row's span [3, 2]")
+    # --fill starts every opaque cell as one rig symbol instead of '?'; a symbol the rig lacks is refused.
+    symbol = next(iter(ctx.project["rigs"]["tiny"]["mask_symbols"]))
+    init_parts(ctx, load_unit(ctx, "T009"), force=True, fill=symbol)
+    mask = (root / "sprites/source/T009/parts_mask.txt").read_text().split()
+    expect(mask == ["".join(symbol if c != "." else "." for c in row) for row in feet], f"--fill mask {mask}")
+    expect_error(lambda: init_parts(ctx, load_unit(ctx, "T009"), force=True, fill="?"), "is not a mask symbol of rig 'tiny'")
     added = root / "sprites/source/T001/torso_added.txt"
     added.write_text("\n".join([".....", ".....", ".b.b.", "...b.", ".....", "....."]) + "\n")
     expect_error(lambda: load_art(ctx, load_unit(ctx, "T001")), "added 'torso' cell (1,2) is already part of that layer")

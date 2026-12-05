@@ -278,8 +278,10 @@ def cmd_fix(ctx, args):
 
 def cmd_parts(ctx, args):
     unit = load_unit(ctx, args.unit)
+    if args.fill is not None and not args.init:
+        raise SpriteError("--fill only goes with --init")
     if args.init:
-        for name in init_parts(ctx, unit, args.force):
+        for name in init_parts(ctx, unit, args.force, args.fill):
             print(f"wrote {unit.source / name}")
         return 0
     art = load_art(ctx, unit)
@@ -490,6 +492,7 @@ def main(argv=None) -> int:
     pa = sub.add_parser("parts", help="split into rig parts and equipment layers (--init writes a mask skeleton)")
     pa.add_argument("unit")
     pa.add_argument("--init", action="store_true")
+    pa.add_argument("--fill", help="with --init: start every opaque mask cell as this rig symbol instead of '?'")
     pa.add_argument("--force", action="store_true")
 
     a = sub.add_parser("assemble", help="build frames and previews into the preview folder, run checks")
