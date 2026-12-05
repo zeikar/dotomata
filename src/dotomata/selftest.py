@@ -35,7 +35,7 @@ from .convert import cells_per_color, convert_image, doubled_bottom_row
 from .fixes import apply_fixes, edit_notes, edits_from_png
 from .imaging import png_bytes, ruled_zoom, same_png
 from .codexrun import _failure_reason, _result_png, count_image_calls
-from .parts import Art, init_parts, load_art
+from .parts import Art, empty_parts, init_parts, load_art
 from .reduce import _overlaps, reduce_grid, reference_image
 
 DATA = Path(__file__).resolve().parent / "selftest_data"
@@ -606,6 +606,14 @@ def test_build_verify(tmp: Path, real: dict) -> None:
     mask = (root / "sprites/source/T009/parts_mask.txt").read_text().split()
     expect(mask == ["".join(symbol if c != "." else "." for c in row) for row in feet], f"--fill mask {mask}")
     expect_error(lambda: init_parts(ctx, load_unit(ctx, "T009"), force=True, fill="?"), "is not a mask symbol of rig 'tiny'")
+    r = run_cli(root, "parts", "T009", "--fill", symbol)
+    expect(r.returncode != 0 and "--fill only goes with --init" in r.stderr, f"--fill without --init: {r.stderr}")
+    # A rig part with no cells is allowed but reported: after --fill nothing else shows a forgotten part.
+    art = load_art(ctx, load_unit(ctx, "T001"))
+    lost = next(p for p in ctx.project["rigs"]["tiny"]["parts"] if p != ctx.project["rigs"]["tiny"]["foot_part"])
+    expect(empty_parts(ctx, art) == [], f"empty parts {empty_parts(ctx, art)}")
+    del art.layers[lost]
+    expect(empty_parts(ctx, art) == [lost], f"empty parts {empty_parts(ctx, art)}")
     added = root / "sprites/source/T001/torso_added.txt"
     added.write_text("\n".join([".....", ".....", ".b.b.", "...b.", ".....", "....."]) + "\n")
     expect_error(lambda: load_art(ctx, load_unit(ctx, "T001")), "added 'torso' cell (1,2) is already part of that layer")

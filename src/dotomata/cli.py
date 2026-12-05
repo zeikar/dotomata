@@ -27,7 +27,7 @@ from .common import (CONFIG_NAME, Context, SpriteError, grid_bytes, json_bytes, 
 from .convert import cells_per_color, convert_image, doubled_bottom_row
 from .fixes import append_edits, edit_notes, edits_from_png, load_fixes
 from .imaging import flatten, load_rgba, png_bytes, ruled_zoom, zoom
-from .parts import init_parts, load_art, load_fixed
+from .parts import empty_parts, init_parts, load_art, load_fixed
 from .reduce import reduce_grid, reference_image
 
 
@@ -293,7 +293,9 @@ def cmd_parts(ctx, args):
     for i, name in enumerate(names):
         strip[:, i * (w + 2): i * (w + 2) + w] = render_rgba(art.layers[name], art.palette)
     (out / "parts_zoom.png").write_bytes(zoom_png(ctx, strip))
-    print("layers (left to right): " + ", ".join(names))
+    print("layers (left to right): " + ", ".join(f"{n} {int(opaque(art.layers[n]).sum())}" for n in names))
+    if (empty := empty_parts(ctx, art)):
+        print(f"warning: rig parts with no cells: {', '.join(empty)} (fine if the figure has none; otherwise paint them)")
     for group, entries in art.new_cells.items():
         for name, n in entries.items():
             print(f"  new cells {group} {name}: {n}")
@@ -313,6 +315,8 @@ def cmd_assemble(ctx, args):
         print(f"  {'PASS' if ok else 'FAIL'} {name}: {detail}")
     for note in motion_warnings(ctx, unit, art, assembled):
         print(f"  warning: {note}")
+    if (empty := empty_parts(ctx, art)):
+        print(f"  warning: rig parts with no cells: {', '.join(empty)}")
     if (room := frame_room(assembled)):
         print("  free cells inside the cell border, fewest per action (-1: on the border, which fails):")
         for line in room:

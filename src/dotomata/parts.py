@@ -218,3 +218,9 @@ def _load_palette_swap(ctx: Context, unit: Unit, swap: dict) -> Art:
     art.unit_id = unit.id
     art.palette = palette
     return art
+
+
+def empty_parts(ctx: Context, art: Art) -> list[str]:
+    """Rig parts with no cells. Allowed (a beast without a tail), but after `--init --fill` it is also
+    what a part left unpainted looks like, which no '?' gives away."""
+    return [p for p in ctx.project["rigs"][art.rig_name]["parts"] if p not in art.layers]
