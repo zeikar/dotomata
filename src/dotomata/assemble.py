@@ -41,6 +41,11 @@ def resolve_actions(ctx: Context, unit: Unit, rig_name: str) -> list[Action]:
     chosen = src.data.get("actions", {})
     overrides = src.data.get("overrides", {})
     airborne = src.data.get("airborne", {})
+    # A config older than an action (blink) has no row for it: without this it was silently left out.
+    unknown = sorted(set(chosen) - set(ctx.project["action_order"]))
+    if unknown:
+        raise SpriteError(f"{what}: actions {unknown} are not in the config's action_order; add them to action_order "
+                          "and frames, with their templates (the default config `dotomata init` writes has them)")
     actions = []
     for name in ctx.project["action_order"]:
         if name in chosen:
@@ -311,6 +316,15 @@ def motion_warnings(ctx: Context, unit: Unit, art: Art, assembled: list[Assemble
     if loose:
         notes.append(f"more separate pieces than at rest ({rest_pieces}): {', '.join(loose)}")
     anchor = stand_anchor(kind, rig, f"unit '{unit.id}'")
+    blink = next((a for a in assembled if a.action.name == "blink"), None)
+    if blink is not None:
+        # The engine shows the blink in place of idle frame 0: anything but the @blink swap makes the figure jump.
+        expected = copy.deepcopy(idle.action.frames[0])
+        expected.setdefault("swap", {}).update({k: v for k, v in blink.action.frames[0].get("swap", {}).items() if v == "blink"})
+        rest_closed, _ = compose_frame(art, rig, expected, tuple(kind["cell"]), anchor, what=f"unit '{unit.id}' blink")
+        if (rest_closed != blink.frames[0]).any():
+            notes.append("the blink frame differs from idle frame 0 beyond its @blink swap: give overrides.blink.frames.0 "
+                         "the same offsets and swaps as idle frame 0")
     frame0 = idle.action.frames[0]
     if "air_height" in rig:
         frame0 = {k: v for k, v in frame0.items() if k != "swap"}

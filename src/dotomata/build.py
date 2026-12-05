@@ -106,7 +106,8 @@ def render_outputs(ctx: Context, unit: Unit, art: Art | None = None,
         for _ in range(repeats):
             for i, frame in enumerate(a.frames):
                 gif_frames.append(flatten(zoom(render_rgba(frame, art.palette), preview["gif_scale"]), bg))
-                hold = preview["gif_hold_last_ms"] if i == len(a.frames) - 1 and a.action.name != "idle" else 0
+                # idle loops and a blink sits between idle loops: neither pauses on its last frame.
+                hold = preview["gif_hold_last_ms"] if i == len(a.frames) - 1 and a.action.name not in ("idle", "blink") else 0
                 durations.append(a.action.frame_ms + hold)
 
     motion = {

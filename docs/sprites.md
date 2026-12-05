@@ -271,7 +271,7 @@ What each default template moves (`offsets` per layer). Where two overlapping la
 | `slime_blink` | | `body@blink` |
 | `flyer_blink` | | `torso@blink`, wings `@up` (as idle frame 0) |
 
-**Blink** (`blink`, optional, every rig but the silhouette): one frame, idle frame 0 with the part that holds the eyes swapped to its `@blink` drawing (eyes closed; the rest of that part as it is), 120 ms. The unit draws that swap: the same size as the grid, the whole part with only the eyes changed. A figure without visible eyes leaves the action out. How a consumer plays it is under [The motion JSON](#the-motion-json).
+**Blink** (`blink`, optional, every rig but the silhouette): one frame, idle frame 0 with the part that holds the eyes swapped to its `@blink` drawing (eyes closed; the rest of that part as it is), 120 ms. The unit draws that swap: the same size as the grid, the whole part with only the eyes changed. A figure without visible eyes leaves the action out. A unit that overrides idle frame 0 gives `blink` frame 0 the same override; `assemble` warns when the two differ beyond the swap. Adding `blink` to a built unit is a rebuild (`build --force`), and every later row of the sheet moves down one cell. How a consumer plays it is under [The motion JSON](#the-motion-json).
 
 **Humanoid** (`humanoid`)
 
@@ -396,6 +396,7 @@ How `convert` turns a generated image into a grid. The settings are `convert` an
 - More see-through holes closed in by the figure than at rest (more of them, or more cells in them): a gap that opens between parts as they move (a pinhole between a leg and the body).
 - More separate pieces than at rest: a part cut loose by an offset.
 - `added` cells that change the rest pose (for a flyer, its base pose without wing swaps), with the first one's grid cell: they change the approved drawing.
+- A blink frame that differs from idle frame 0 beyond its `@blink` swap (an idle frame 0 override it does not repeat).
 - Rig parts with no cells: fine if the figure has none (a beast without a tail); after `parts --init --fill` it is a part left unpainted. `parts` prints the same warning.
 
 ## Segments and checkpoints

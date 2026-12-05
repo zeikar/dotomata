@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import copy
 import hashlib
+import io
 import json
 import os
 import shlex
@@ -30,7 +31,7 @@ from .assemble import (Action, Assembled, assemble_unit, compose_frame, enclosed
                        resolve_action, resolve_actions, total_offsets)
 from .common import (CONFIG_NAME, PALETTE_SYMBOLS, Context, SpriteError, Unit, grid_bytes, json_bytes, list_units, load_context,
                      load_unit, opaque, read_json, render_rgba, to_hex)
-from .build import verify
+from .build import render_outputs, verify
 from .convert import cells_per_color, convert_image, doubled_bottom_row
 from .fixes import apply_fixes, edit_notes, edits_from_png
 from .imaging import png_bytes, ruled_zoom, same_png
@@ -502,6 +503,8 @@ def test_motion_rules(real_ctx: Context) -> None:
     expect_error(lambda: resolve(airborne={"idle": [4]}), "airborne frames [4]")
     expect_error(lambda: resolve(overrides={"idle": {"strike_frame": 1}}), "'idle' must not have a strike frame")
     expect_error(lambda: resolve(actions={"idle": "tiny_idle"}), "requires action 'down'")
+    expect_error(lambda: resolve(actions={**base["actions"], "attak": "tiny_attack"}),
+                 "actions ['attak'] are not in the config's action_order")
     expect_error(lambda: resolve(actions={"idle": "tiny_down", "down": "tiny_down"}), "is for action 'down', not 'idle'")
 
     # Every real template must resolve as the action it is for, and every rig
@@ -662,6 +665,30 @@ def test_motion_warnings(tmp: Path, real: dict) -> None:
     by_name = {a.action.name: a for a in assemble_unit(ctx, unit, art)}
     changed = np.argwhere(by_name["blink"].frames[0] != by_name["idle"].frames[0])
     expect([a for a in by_name] == ["idle", "blink", "down"] and len(changed) == 1, f"blink frame differs in {changed.tolist()}")
+    expect(motion_warnings(ctx, unit, art, list(by_name.values())) == [], "a blink that matches idle frame 0 warned")
+    # In the preview GIF the blink sits between idle loops: no hold on its frame, unlike the down pose.
+    files, _ = render_outputs(ctx, unit, art, list(by_name.values()))
+    gif = Image.open(io.BytesIO(files["T003_preview.gif"]))
+    durations = []
+    for i in range(gif.n_frames):
+        gif.seek(i)
+        durations.append(gif.info["duration"])
+    hold = ctx.project["preview"]["gif_hold_last_ms"]
+    expect(durations[-2:] == [by_name["blink"].action.frame_ms, by_name["down"].action.frame_ms + hold],
+           f"GIF durations {durations}")
+    # An idle frame 0 override the blink does not repeat makes the figure jump when the blink is shown.
+    t003 = root / "sprites/source/T003/unit.json"
+    data = json.loads(t003.read_text())
+    data["overrides"] = {"idle": {"frames": {"0": {"offsets": {"torso": [0, 1]}}}}}
+    t003.write_bytes(json_bytes(data))
+    unit = load_unit(ctx, "T003")
+    notes = motion_warnings(ctx, unit, art, assemble_unit(ctx, unit, art))
+    expect(any("the blink frame differs from idle frame 0" in n for n in notes), f"blink jump not warned: {notes}")
+    data["overrides"]["blink"] = {"frames": {"0": {"offsets": {"torso": [0, 1]}}}}
+    t003.write_bytes(json_bytes(data))
+    unit = load_unit(ctx, "T003")
+    notes = motion_warnings(ctx, unit, art, assemble_unit(ctx, unit, art))
+    expect(not any("blink" in n for n in notes), f"a blink copying the override still warned: {notes}")
     # A weapon tip below the feet, the body lifted off the legs in idle frame 1, a torso cell added in the open
     # and one under the front arm, which changes nothing at rest.
     write_tiny_unit(root, "T002", TINY_GRID + ["....d"], TINY_MASK + ["....W"], TINY_JOINTS,
