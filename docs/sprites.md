@@ -344,7 +344,7 @@ What each default template moves (`offsets` per layer). Where two overlapping la
 | `reduce <unit> --candidate candidate_N.png [--height H] [--force]` | Size pass: converts the candidate at its own grid, shrinks it to the target height and writes `ref_<H>px_x<block>.png` and its record. The reduced grid goes to `sprites/out/<unit>/ref_*_grid.txt`. | source |
 | `convert <unit> [--candidate f \| --input path] [--preview] [--force]` | Image to `grid.txt`, `palette.json`, `convert.json`. The default input is the image adopted at checkpoint 1. `--preview` writes those three to the preview folder instead, to look at another candidate; they stay there until the next `--preview`. `convert_zoom.png` always goes to the preview folder, rewritten by every `convert`. Prints the grid found, the height with its target and check (judged as `generate` judges candidates), the width against the cell width (with the same warning as `generate`), the cells per colour (a symbol on one or two cells is the first place to look for a stray colour), the pink edge cells, and a warning when the bottom two rows are the same, only the darkest colour, and over a different row (a one-block sole read as two rows). | source |
 | `fix <unit> [--from-png <png> --category c --reason r]` | Applies `fixes.json` and counts fixed cells per category, with their share of the fixed grid's opaque cells (so erasing cells also shrinks the total). Writes `fixed_zoom.png` (on a solid background, to look at; like `convert_zoom.png`, enlarged to at least 600 px on its longer side, with cell numbers along the top and left and, when a cell is at least 5 px, a guide line every 10 cells), `fixed_edit.png` (transparent, enlarged, to edit and hand back) and `fixed.txt`. `--from-png` turns an edited `fixed_edit.png` into edits appended to `fixes.json`. Warns about edits that change no cell and about cells in more than one edit (the last one wins). | preview (and `fixes.json`) |
-| `parts <unit> [--init [--fill <symbol>]] [--force]` | Splits the layers and checks them (`parts_zoom.png`). `--init` writes `parts_mask.txt` (all `?`, or with `--fill` all one rig symbol, e.g. the torso, to paint the other parts over) and a `parts.json` skeleton. | preview (`--init`: source) |
+| `parts <unit> [--init [--fill <symbol>]] [--force]` | Splits the layers and checks them (`parts_zoom.png`). `--init` writes `parts_mask.txt` (all `?`, or with `--fill` all one rig symbol, e.g. the torso, to paint the other parts over) and a `parts.json` skeleton. Without `--init` it prints each layer's cell count and warns about rig parts with no cells. | preview (`--init`: source) |
 | `assemble <unit>` | Builds every frame and runs every check, writing all outputs to the preview folder only. Also prints the [warnings](#warnings) the checks do not cover, and per action the fewest free columns left and right and rows above the figure inside the cell's empty border, with the frame that has them. | preview |
 | `build <unit>... [--force]` | Writes the six outputs if every check passes. Also refreshes the unit's `art/dot_ref.png` if it has one. | output |
 | `palette-swap <unit>... [--force]` | `build` for a palette-swap unit. | output |
@@ -384,12 +384,13 @@ How `convert` turns a generated image into a grid. The settings are `convert` an
 
 ### Warnings
 
-`assemble` also prints warnings, which do not fail it or `build`. They compare every frame with the rest pose (idle frame 0); frames that replace the figure (the down pose) are left out.
+`assemble` also prints warnings, which do not fail it or `build`. The first four compare every frame with the rest pose (idle frame 0); frames that replace the figure (the down pose) are left out.
 
 - Cells below the foot row in a standing frame: a planted staff that sinks with the torso, a fist or claw lower than the feet. A consumer's ground line at the foot point has those cells under it.
 - More see-through holes closed in by the figure than at rest (more of them, or more cells in them): a gap that opens between parts as they move (a pinhole between a leg and the body).
 - More separate pieces than at rest: a part cut loose by an offset.
 - `added` cells that change the rest pose (for a flyer, its base pose without wing swaps), with the first one's grid cell: they change the approved drawing.
+- Rig parts with no cells: fine if the figure has none (a beast without a tail); after `parts --init --fill` it is a part left unpainted. `parts` prints the same warning.
 
 ## Segments and checkpoints
 

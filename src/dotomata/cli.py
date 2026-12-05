@@ -316,7 +316,7 @@ def cmd_assemble(ctx, args):
     for note in motion_warnings(ctx, unit, art, assembled):
         print(f"  warning: {note}")
     if (empty := empty_parts(ctx, art)):
-        print(f"  warning: rig parts with no cells: {', '.join(empty)}")
+        print(f"  warning: rig parts with no cells: {', '.join(empty)} (fine if the figure has none; otherwise paint them)")
     if (room := frame_room(assembled)):
         print("  free cells inside the cell border, fewest per action (-1: on the border, which fails):")
         for line in room:
