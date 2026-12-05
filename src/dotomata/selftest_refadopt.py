@@ -108,7 +108,7 @@ def test_adopt_convert_verify(real_ctx, tmp: Path) -> None:
     expect(r.returncode == 0, f"checkpoint 1 not approved after adoption: {r.stdout}")
 
     r = run_cli(root, "convert", UNIT)
-    expect(r.returncode == 0 and "(target " in r.stdout and "cells per colour: " in r.stdout,
+    expect(r.returncode == 0 and "(target " in r.stdout and ", width " in r.stdout and "cells per colour: " in r.stdout,
            f"convert of the adopted ref failed: {r.stdout}{r.stderr}")
     reduced = (root / real["paths"]["preview"] / UNIT / "ref_10px_x12_grid.txt").read_bytes()
     native = convert_image(*load_rgba(unit / "candidate_1.png"), real["convert"], real["palette"])[1]

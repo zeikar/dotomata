@@ -104,7 +104,10 @@ def test_prompts(real_ctx: Context) -> None:
     # The size sentence too: a creature is drawn top to bottom, a humanoid head to foot.
     expect("whole creature, top to bottom" in build_prompt(ctx, unit, [], None)
            and "whole character, head to foot" in build_prompt(ctx, humanoid, [], None), "size_sentence not picked per body type")
-    sizes, gen["size_sentence"] = gen["size_sentence"], {"creature": "only one"}
+    sizes, gen["size_sentence"] = gen["size_sentence"], "ONE SIZE {height}."
+    expect("ONE SIZE " in build_prompt(ctx, unit, [], None) and "ONE SIZE " in build_prompt(ctx, humanoid, [], None),
+           "a single size_sentence text is not used for every unit")
+    gen["size_sentence"] = {"creature": "only one"}
     expect_error(lambda: build_prompt(ctx, unit, [], None), "size_sentence must be")
     gen["size_sentence"] = sizes
     # The figure must leave the cell's 1-px border empty: a 10-px cell holds 8.

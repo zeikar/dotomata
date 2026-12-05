@@ -145,7 +145,7 @@ Sprite generation and everything every kind of generation shares (codex command,
 | `art_reference_sentences` | `humanoid`, `creature` | Sent with `generate --from-art`: `humanoid` for units of kind `humanoid`, `creature` (placeholder `{height}`) for every other kind. |
 | `banned_terms` | game and artist names | A prompt containing one of these (case-insensitive), from any part including `--note` and `--variant`, is refused before codex runs. |
 
-The sprite prompt is: `tool_instruction`, then `Image: ` + the unit's `common_prompt` + `size_sentence` + the unit's `sprite_note` + `design`, then optional lines for `--note`, the reference sentence, `restore_details` and `--variant`. Edit `common_prompt` to change the sprite style; keep the magenta background, which `convert` keys out.
+The sprite prompt is: `tool_instruction`, then `Image: ` + the unit's `common_prompt` and `size_sentence` + the unit's `sprite_note` + `design`, then optional lines for `--note`, the reference sentence, `restore_details` and `--variant`. Edit `common_prompt` to change the sprite style; keep the magenta background, which `convert` keys out.
 
 ## `art`
 

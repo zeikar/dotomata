@@ -48,7 +48,7 @@ Segment 1 has two passes ("Segment 1: design pass and size pass" in the docs). I
    - Design pass: report `FAIL` candidates as designs too, with their measured height (the size pass fixes size).
    - A run with an `error` (most often no candidate) makes `generate` exit 1 even if other runs passed. Report the error as it is, and the `unit total` it printed. Do not rerun it yourself; say which variants failed, so a rerun of only those (docs: Rejecting and redoing) can be decided.
    - `REVIEW` is not out: say the measurement includes the held weapon, staff or bow, and that head to foot is judged at checkpoint 1.
-   - A width warning (wider than the cell holds) on a `PASS` or `REVIEW` candidate: report it; that candidate cannot be built at its size.
+   - A width warning (wider than the cell holds) on a `PASS` or `REVIEW` candidate: report it; that candidate cannot be built at its size (no warning does not prove it fits: `assemble` tells).
 
 ## Segment 2: convert and hand fixes
 

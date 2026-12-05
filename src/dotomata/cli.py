@@ -87,6 +87,7 @@ def cmd_generate(ctx, args):
                                   "weapon/staff/bow (the rig's height_excludes); judge head-to-foot at checkpoint 1)"}
                 print(f"  measured height {e['measured_height']} vs target {e['height_target']} "
                       f"+-{ctx.project['height_tolerance']}: {e['height_check']}{note[e['height_check']]}")
+            if run["width"] is not None:
                 print(f"  measured width {run['width']} (cell {ctx.project['kinds'][unit.kind]['cell'][0]})")
                 # A FAIL candidate is redrawn at the target height in the size pass, so its width changes too.
                 if e["height_check"] != "FAIL" and (wide := gen_mod.width_warning(ctx, unit, run["width"])):
