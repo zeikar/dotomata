@@ -957,6 +957,8 @@ def test_generate(tmp: Path, real: dict) -> None:
     r = run_cli(root, "generate", "T001", "--reference", str(ref), env={**env, "FAKE_CODEX_SCENARIO": "rollout"})
     expect(r.returncode == 0, f"generate 1 failed: {r.stdout}{r.stderr}")
     expect("measured height 15 vs target 15 +-2: PASS" in r.stdout, f"height line: {r.stdout}")
+    # The fixture figure fills its 10-px cell, so it cannot keep the empty border.
+    expect("measured width 10 (cell 10)\n  warning: wider than the cell holds (8 inside" in r.stdout, f"width line: {r.stdout}")
     gen = json.loads((unit_dir / "generation.json").read_text())
     e = gen["generations"][0]
     expect(e["image_generation_calls"] == 2, f"rollout fixture counted {e['image_generation_calls']}, expected 2")
@@ -1009,6 +1011,7 @@ def test_generate(tmp: Path, real: dict) -> None:
                                                  "design": "a tiny test squire", "actions": {}}))
     r = run_cli(root, "generate", "T003", env={**env, "FAKE_CODEX_SCENARIO": "json"})
     expect(r.returncode == 0 and "measured height 15 vs target 12 +-2: FAIL" in r.stdout, f"FAIL line: {r.stdout}")
+    expect("measured width 10" in r.stdout and "wider than the cell" not in r.stdout, f"FAIL candidate warned about width: {r.stdout}")
     e = json.loads((t003 / "generation.json").read_text())["generations"][0]
     expect((e["height_check"], e["adopted"], e["reason"]) == ("FAIL", False, "height 15 vs 12+-2"),
            f"dropped candidate fields {e}")

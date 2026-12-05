@@ -434,6 +434,8 @@ Image models draw on their own pixel grid whatever size the prompt asks for (an 
 - `REVIEW`: taller, but the unit carries a layer of `height_excludes` and the measurement is at most target + `equipment_allowance`. The measurement includes the held item; judge head to foot at checkpoint 1.
 - `FAIL`: everything else. Parts are not split yet, so extra height cannot be traced to a held item; past the allowance the figure itself is too big. Not offered for adoption (the design pass shows it as a design; every comparison sheet shows it labelled), but counted.
 
+It also prints the figure's width against the kind's cell width (not recorded). A candidate that does not `FAIL` and is wider than the cell minus its 1-px empty border gets a warning: it cannot be built at that size. `convert` prints the same width and warning.
+
 `recheck` measures recorded candidates again after you change the convert settings.
 
 ### Rejecting and redoing

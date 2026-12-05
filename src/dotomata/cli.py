@@ -87,6 +87,10 @@ def cmd_generate(ctx, args):
                                   "weapon/staff/bow (the rig's height_excludes); judge head-to-foot at checkpoint 1)"}
                 print(f"  measured height {e['measured_height']} vs target {e['height_target']} "
                       f"+-{ctx.project['height_tolerance']}: {e['height_check']}{note[e['height_check']]}")
+                print(f"  measured width {run['width']} (cell {ctx.project['kinds'][unit.kind]['cell'][0]})")
+                # A FAIL candidate is redrawn at the target height in the size pass, so its width changes too.
+                if e["height_check"] != "FAIL" and (wide := gen_mod.width_warning(ctx, unit, run["width"])):
+                    print(f"  warning: {wide}")
         if e["note"]:
             print(f"  note: {e['note']}")
         if e["error"]:
@@ -132,14 +136,16 @@ def cmd_convert(ctx, args):
     write_new(out / "grid.txt", grid_bytes(grid), force)
     write_new(out / "palette.json", json_bytes(pal_json), force)
     write_new(out / "convert.json", json_bytes(conv_json), force)
-    rows = np.nonzero(opaque(grid).any(axis=1))[0]
     zp = preview_dir(ctx, unit.path) / "convert_zoom.png"
     zp.write_bytes(ruled_png(ctx, render_rgba(grid, palette)))
-    height = int(rows.max() - rows.min() + 1)
+    width, height = gen_mod.figure_size(grid)
     target, status = gen_mod.height_status(ctx, unit, height)
     print(f"pixel size {info['pixel_size']}, grid {info['grid_size'][0]}x{info['grid_size'][1]}, "
           f"{info['colors']} colors, height {height} (target {target} +-{ctx.project['height_tolerance']}: {status}), "
+          f"width {width} (cell {ctx.project['kinds'][unit.kind]['cell'][0]}), "
           f"pink edge cells {info['pink_edge_cells']}/{info['edge_cells']}")
+    if (wide := gen_mod.width_warning(ctx, unit, width)):
+        print(f"warning: {wide}")
     print("cells per colour: " + ", ".join(f"{s} {n}" for s, n in cells_per_color(grid).items()))
     darkest = doubled_bottom_row(grid, palette)
     if darkest:

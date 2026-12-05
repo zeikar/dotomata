@@ -176,9 +176,10 @@ def generate(ctx: Context, unit: Unit, reference: Path | None, notes: list[str],
     recorded = data["generations"][-len(results):]
     for r, entry in zip(results, recorded):
         r["entry"] = entry
+        r["width"] = None
         if r["candidate"]:
             try:
-                _check_height(ctx, unit, Path(r["candidate"]), entry)
+                r["width"] = _check_height(ctx, unit, Path(r["candidate"]), entry)
             except Exception as e:  # a broken or non-image candidate must not lose the record
                 entry["error"] = f"height check failed: {type(e).__name__}: {e}"
     (unit.source / "generation.json").write_bytes(json_bytes(data))
@@ -195,8 +196,8 @@ def _height_label(e: dict) -> str:
     return e["error"] or "no height"
 
 
-def _check_height(ctx: Context, unit: Unit, candidate: Path, entry: dict) -> None:
-    """Fills measured_height, height_target and height_check (PASS, FAIL or REVIEW).
+def _check_height(ctx: Context, unit: Unit, candidate: Path, entry: dict) -> int:
+    """Fills measured_height, height_target and height_check (PASS, FAIL or REVIEW); returns the measured width.
 
     The candidate is measured whole, while the target leaves out the rig's
     height_excludes layers (weapon, staff, bow). Parts are not split yet, so the excess cannot be traced to a
@@ -204,7 +205,7 @@ def _check_height(ctx: Context, unit: Unit, candidate: Path, entry: dict) -> Non
     review only while the excess fits the rig's equipment_allowance (a raised
     weapon). Taller than that, the figure itself is too big and is dropped.
     """
-    measured = candidate_height(ctx, candidate)
+    width, measured = candidate_size(ctx, candidate)
     target, status = height_status(ctx, unit, measured)
     tol = ctx.project["height_tolerance"]
     entry["measured_height"] = measured
@@ -216,6 +217,7 @@ def _check_height(ctx: Context, unit: Unit, candidate: Path, entry: dict) -> Non
         allowance = _equipment_allowance(ctx, unit)
         if allowance and measured > target:
             entry["reason"] += f", over the equipment allowance +{allowance}"
+    return width
 
 
 def _equipment_allowance(ctx: Context, unit: Unit) -> int:
@@ -267,12 +269,25 @@ def recheck_heights(ctx: Context, unit: Unit, names: list[str]) -> list[tuple[st
     return results
 
 
-def candidate_height(ctx: Context, path: Path) -> int:
-    """Grid height of a candidate after conversion: the whole figure, including any raised weapon."""
+def candidate_size(ctx: Context, path: Path) -> tuple[int, int]:
+    """(width, height) in grid cells of a candidate after conversion: the whole figure, including any raised weapon."""
     rgb, alpha = load_rgba(path)
     grid, _, _, _ = convert_image(rgb, alpha, ctx.project["convert"], ctx.project["palette"])
+    return figure_size(grid)
+
+
+def figure_size(grid: np.ndarray) -> tuple[int, int]:
     rows = np.nonzero((grid != ".").any(axis=1))[0]
-    return int(rows.max() - rows.min() + 1)
+    cols = np.nonzero((grid != ".").any(axis=0))[0]
+    return int(cols.max() - cols.min() + 1), int(rows.max() - rows.min() + 1)
+
+
+def width_warning(ctx: Context, unit: Unit, width: int) -> str | None:
+    """A note when the figure is wider than the cell can hold: the cell's 1-px border stays empty."""
+    room = ctx.project["kinds"][unit.kind]["cell"][0] - 2
+    if width > room:
+        return f"wider than the cell holds ({room} inside the {room + 2}-px cell's empty border): it cannot be built at this size"
+    return None
 
 
 # ---------------------------------------------------------------- checkpoints

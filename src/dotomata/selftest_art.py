@@ -15,7 +15,7 @@ from PIL import Image, PngImagePlugin
 from .art import english_name, recolor
 from .build import reference_height
 from .common import Context, Unit, json_bytes, load_unit, sha256_file
-from .generate import build_prompt
+from .generate import build_prompt, figure_size, width_warning
 from .selftest import expect, expect_error, fake_codex_env, run_cli, tiny_project, write_project, write_tiny_tree
 
 # A string table with another language column beside `en`, which is the one read.
@@ -107,6 +107,10 @@ def test_prompts(real_ctx: Context) -> None:
     sizes, gen["size_sentence"] = gen["size_sentence"], {"creature": "only one"}
     expect_error(lambda: build_prompt(ctx, unit, [], None), "size_sentence must be")
     gen["size_sentence"] = sizes
+    # The figure must leave the cell's 1-px border empty: a 10-px cell holds 8.
+    expect(width_warning(ctx, unit, 8) is None and "wider than the cell holds (8 inside the 10-px" in width_warning(ctx, unit, 9),
+           "width warning")
+    expect(figure_size(np.array([list(r) for r in ["....", ".ab.", ".a..", "...."]])) == (2, 2), "figure size")
     # The size pass's face sentence names every eye and a highlight in each open one, not one highlighted eye.
     face = build_prompt(ctx, unit, [], "design-file")
     expect("every eye it has, open or closed as drawn, each open eye with its own highlight" in face
