@@ -41,8 +41,8 @@ def build_prompt(ctx: Context, unit: Unit, notes: list[str], reference_mode: str
     design = require_design(unit)
     kind = ctx.project["kinds"][unit.kind]
     # Without a stated size the AI drew a humanoid about 132 px tall against the 80 px target.
-    size = gen["size_sentence"].format(height=drawn_height(ctx, unit), cell_width=kind["cell"][0],
-                                       cell_height=kind["cell"][1])
+    size = per_body(ctx, unit, "size_sentence").format(height=drawn_height(ctx, unit), cell_width=kind["cell"][0],
+                                                       cell_height=kind["cell"][1])
     # sprite_note holds what only the pixel sprite needs (a slime read as a blob, a humanoid
     # that hovers), so the shared design stays medium-neutral for the card art.
     note = unit.data.get("sprite_note")
@@ -50,7 +50,7 @@ def build_prompt(ctx: Context, unit: Unit, notes: list[str], reference_mode: str
         raise SpriteError(f"unit '{unit.id}': sprite_note must be a non-empty string")
     description = (note.strip() + " " + design) if note else design
     lines = [gen["tool_instruction"],
-             "Image: " + common_prompt(ctx, unit) + " " + size + " " + description]
+             "Image: " + per_body(ctx, unit, "common_prompt") + " " + size + " " + description]
     if notes:
         lines.append("Changes from the previous candidate: " + " ".join(notes))
     if reference_mode is not None:
@@ -74,14 +74,14 @@ def body_type(unit: Unit) -> str:
     return "humanoid" if unit.kind == "humanoid" else "creature"
 
 
-def common_prompt(ctx: Context, unit: Unit) -> str:
-    """generation.common_prompt: one text for every unit, or a {humanoid, creature} pair (a slime or a
-    flyer told it is a chibi standing 2.5 heads tall had to contradict that in its sprite_note)."""
-    value = ctx.project["generation"]["common_prompt"]
+def per_body(ctx: Context, unit: Unit, key: str) -> str:
+    """generation.<key>: one text for every unit, or a {humanoid, creature} pair (a slime or a flyer
+    told it is a chibi standing 2.5 heads tall, head to foot, had to contradict that in its sprite_note)."""
+    value = ctx.project["generation"][key]
     if isinstance(value, str):
         return value
     if not isinstance(value, dict) or not all(isinstance(value.get(k), str) for k in ("humanoid", "creature")):
-        raise SpriteError("generation.common_prompt must be a text or {\"humanoid\": text, \"creature\": text}")
+        raise SpriteError(f"generation.{key} must be a text or {{\"humanoid\": text, \"creature\": text}}")
     return value[body_type(unit)]
 
 

@@ -73,7 +73,10 @@
       "humanoid": "pixel art game sprite, SD chibi proportions (about 2.5 heads tall), one character only, full body, standing idle pose, side view facing right, clean 1px dark outlines, limited palette (about 16-24 colors), no anti-aliasing, crisp hard-edged pixels, classic fantasy RPG look, plain flat solid magenta (#FF00FF) background, no text, no shadow on the ground.",
       "creature": "pixel art game sprite of one creature, full body, in its idle battle stance (standing, or hovering if it flies), side view facing right, clean 1px dark outlines, limited palette (about 16-24 colors), no anti-aliasing, crisp hard-edged pixels, classic fantasy RPG look, plain flat solid magenta (#FF00FF) background, no text, no shadow on the ground."
     },
-    "size_sentence": "Draw the whole character, head to foot, about {height} pixels tall on a {cell_width}x{cell_height} pixel art grid, with big chunky pixels; no fine detail smaller than one pixel.",
+    "size_sentence": {
+      "humanoid": "Draw the whole character, head to foot, about {height} pixels tall on a {cell_width}x{cell_height} pixel art grid, with big chunky pixels; no fine detail smaller than one pixel.",
+      "creature": "Draw the whole creature, top to bottom, about {height} pixels tall on a {cell_width}x{cell_height} pixel art grid, with big chunky pixels; no fine detail smaller than one pixel."
+    },
     "scale_reference_sentence": "The attached image is only a scale reference for body height, head size and pixel size. Do not copy its face, hair, outfit, colors or equipment.",
     "design_reference_sentence": "The attached image is an earlier candidate of this same character. Keep the same character and design as the reference image (face, hair, outfit, armour, colours and equipment); redraw it at the target pixel size with chunkier pixels.",
     "art_reference_sentences": {

@@ -968,7 +968,7 @@ def test_generate(tmp: Path, real: dict) -> None:
            == hashlib.sha256((unit_dir / "candidate_1.png").read_bytes()).hexdigest(), "output sha256")
     expect(e["reference"]["sha256"] == hashlib.sha256(ref.read_bytes()).hexdigest(), "reference sha256")
     expect(e["reference"]["mode"] == "scale", f"reference mode {e['reference']}")
-    size = real["generation"]["size_sentence"].format(height=15, cell_width=10, cell_height=9)
+    size = real["generation"]["size_sentence"]["creature"].format(height=15, cell_width=10, cell_height=9)
     expect(size in e["prompt"] and "{" not in size, f"size sentence missing from the prompt: {e['prompt']}")
     expect(real["generation"]["design_reference_sentence"] not in e["prompt"], "design sentence in a scale prompt")
     expect((e["measured_height"], e["height_target"], e["height_check"], e["adopted"]) == (15, 15, "PASS", None),

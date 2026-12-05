@@ -85,7 +85,7 @@ def test_prompts(real_ctx: Context) -> None:
     for own, height in ((None, kind["height"]), (kind["height"] + 3, kind["height"] + 3)):
         data = {"id": "X", "kind": "tiny", "design": "THE DESIGN.", **({} if own is None else {"height": own})}
         prompt = build_prompt(ctx, Unit("X", data, Path(".")), [], "art")
-        size = gen["size_sentence"].format(height=height, cell_width=kind["cell"][0], cell_height=kind["cell"][1])
+        size = gen["size_sentence"]["creature"].format(height=height, cell_width=kind["cell"][0], cell_height=kind["cell"][1])
         expect(size in prompt and gen["art_reference_sentences"]["creature"].format(height=height) in prompt,
                f"own height {own}: the prompt does not ask for {height} px: {prompt}")
     expect_error(lambda: build_prompt(ctx, Unit("X", {"id": "X", "kind": "tiny", "prompt": "old"}, Path(".")), [], None),
@@ -101,6 +101,12 @@ def test_prompts(real_ctx: Context) -> None:
     gen["common_prompt"] = {"humanoid": "only one"}
     expect_error(lambda: build_prompt(ctx, unit, [], None), "common_prompt must be")
     gen["common_prompt"] = pair
+    # The size sentence too: a creature is drawn top to bottom, a humanoid head to foot.
+    expect("whole creature, top to bottom" in build_prompt(ctx, unit, [], None)
+           and "whole character, head to foot" in build_prompt(ctx, humanoid, [], None), "size_sentence not picked per body type")
+    sizes, gen["size_sentence"] = gen["size_sentence"], {"creature": "only one"}
+    expect_error(lambda: build_prompt(ctx, unit, [], None), "size_sentence must be")
+    gen["size_sentence"] = sizes
     # The size pass's face sentence names every eye and a highlight in each open one, not one highlighted eye.
     face = build_prompt(ctx, unit, [], "design-file")
     expect("every eye it has, open or closed as drawn, each open eye with its own highlight" in face
