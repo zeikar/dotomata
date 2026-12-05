@@ -59,7 +59,7 @@ Bigger cells cost more texture memory; the cell has to hold the farthest a big a
 
 | Key | Default | Meaning |
 |---|---|---|
-| `action_order` | `idle, blink, attack, hit, guard, down` | Row order of the actions in the sheet and the motion JSON. An action a unit does not have is skipped. |
+| `action_order` | `idle, blink, attack, hit, guard, down` | Row order of the actions in the sheet and the motion JSON. An action a unit does not have is skipped; an action a unit lists that is not here is an error (an older config needs `blink` added here, in `frames` and as templates to use it). |
 | `frames` | idle 4, blink 1, attack 6, hit 2, guard 2, down 1 | Required frame count per action. A template (with the unit's overrides) must have exactly this many. |
 | `required_actions` | per rig | Actions every unit of that rig must have. `guard` (for units with a shield) and `blink` are optional everywhere. |
 | `strike_actions` | `["attack"]` | Actions that have a strike frame (the frame where the hit lands). Other actions must have none. |
