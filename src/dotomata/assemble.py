@@ -326,3 +326,23 @@ def motion_warnings(ctx: Context, unit: Unit, art: Art, assembled: list[Assemble
             y, x = changed[0] - np.array([anchor[1] - fy + dy, anchor[0] - fx + dx])
             notes.append(f"{len(changed)} added '{layer}' cells change the rest pose, first at ({x},{y})")
     return notes
+
+
+def frame_room(assembled: list[Assembled]) -> list[str]:
+    """Per action, the fewest free columns left and right and free rows above the figure, inside the
+    cell's 1-px empty border, with the frame that has them: how much a motion may still move."""
+    lines = []
+    for a in assembled:
+        least = {}
+        for i, frame in enumerate(a.frames):
+            cols = np.nonzero(opaque(frame).any(axis=0))[0]
+            rows = np.nonzero(opaque(frame).any(axis=1))[0]
+            if not len(cols):
+                continue
+            room = {"left": int(cols.min()) - 1, "right": frame.shape[1] - 2 - int(cols.max()), "above": int(rows.min()) - 1}
+            for side, n in room.items():
+                if side not in least or n < least[side][0]:
+                    least[side] = (n, i)
+        if least:
+            lines.append(f"{a.action.name}: " + ", ".join(f"{side} {n} (frame {i})" for side, (n, i) in least.items()))
+    return lines

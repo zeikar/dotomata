@@ -26,8 +26,8 @@ import numpy as np
 from PIL import Image
 
 from . import checks
-from .assemble import (assemble_unit, compose_frame, enclosed, motion_warnings, pieces, resolve_action,
-                       resolve_actions, total_offsets)
+from .assemble import (Action, Assembled, assemble_unit, compose_frame, enclosed, frame_room, motion_warnings, pieces,
+                       resolve_action, resolve_actions, total_offsets)
 from .common import (CONFIG_NAME, PALETTE_SYMBOLS, Context, SpriteError, Unit, grid_bytes, json_bytes, list_units, load_context,
                      load_unit, opaque, read_json, render_rgba, to_hex)
 from .build import verify
@@ -638,6 +638,12 @@ def test_motion_warnings(tmp: Path, real: dict) -> None:
                      " (at rest too: the drawing itself reaches below the feet)",
                      "more separate pieces than at rest (1): idle_1 (3), idle_2 (2)",
                      "1 added 'torso' cells change the rest pose, first at (0,0)"], f"warnings {notes}")
+    # The room a motion has left: inside the 1-px border, the fewest free columns and rows of any frame.
+    a = [list(r) for r in ["......", "......", "..a...", "..a...", "......"]]
+    b = [list(r) for r in ["......", ".a....", ".aa...", "......", "......"]]
+    action = Action(name="idle", template="t", frames=[{}, {}], frame_ms=100, strike_frame=-1, airborne=set())
+    room = frame_room([Assembled(action, [np.array(a), np.array(b)], [None, None])])
+    expect(room == ["idle: left 0 (frame 1), right 2 (frame 0), above 0 (frame 1)"], f"frame room {room}")
 
 
 def test_build_checks(tmp: Path, real: dict) -> None:

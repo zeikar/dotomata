@@ -21,7 +21,7 @@ from . import background as bg_mod
 from . import build as build_mod
 from . import generate as gen_mod
 from . import refadopt
-from .assemble import assemble_unit, motion_warnings
+from .assemble import assemble_unit, frame_room, motion_warnings
 from .common import (CONFIG_NAME, Context, SpriteError, grid_bytes, json_bytes, list_units, load_context, load_unit,
                      opaque, parse_hex, read_grid, read_json, render_rgba, sha256_file, to_hex, unit_paths_by_id, write_new)
 from .convert import cells_per_color, convert_image, doubled_bottom_row
@@ -310,6 +310,9 @@ def cmd_assemble(ctx, args):
         print(f"  {'PASS' if ok else 'FAIL'} {name}: {detail}")
     for note in motion_warnings(ctx, unit, art, assembled):
         print(f"  warning: {note}")
+    print("  free cells inside the cell border, fewest per action:")
+    for line in frame_room(assembled):
+        print(f"    {line}")
     print(f"preview {out}/{unit.id}_zoom.png and {out}/{unit.id}_preview.gif (nothing written to paths.output)")
     return 0 if all(ok for _, ok, _ in results) else 1
 
