@@ -46,7 +46,7 @@ Segment 1 has two passes ("Segment 1: design pass and size pass" in the docs). I
 4. Read the height check of every candidate:
    - Size pass: a `FAIL` candidate is out. It is already counted and its reason is in `generation.json`. Do not generate again; report it with its measured height. If this size pass gave no passing candidate and an earlier one also failed, add the fallback ("When the size pass keeps failing" in the docs: adopt the existing `ref_*.png` as the source; only one that `reduce` wrote, with its `ref_*.json`, not a reference the caller prepared) to your report as an option, with that image's absolute path. Whether to take it is the user's decision; recording it is the main conversation's.
    - Design pass: report `FAIL` candidates as designs too, with their measured height (the size pass fixes size).
-   - A run with an `error` (most often no candidate) makes `generate` exit 1 even if other runs passed. Report the error as it is, and the `unit total` it printed.
+   - A run with an `error` (most often no candidate) makes `generate` exit 1 even if other runs passed. Report the error as it is, and the `unit total` it printed. Do not rerun it yourself; say which variants failed, so a rerun of only those (docs: Rejecting and redoing) can be decided.
    - `REVIEW` is not out: say the measurement includes the held weapon, staff or bow, and that head to foot is judged at checkpoint 1.
    - A width warning (wider than the cell holds) on a `PASS` or `REVIEW` candidate: report it; that candidate cannot be built at its size.
 
