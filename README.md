@@ -1,6 +1,8 @@
 # dotomata
 
-**AI pixel art sprite generator for 2D games.** dotomata (*dot + automata*) is an agent pipeline that takes a character from concept art to a validated, game-ready animated pixel sprite sheet: idle, attack, hit, guard and down animations (plus an optional blink), a sprite sheet PNG and a motion JSON any engine can read. It runs as a Claude Code plugin or a Python CLI, with image generation through the Codex CLI.
+**AI pixel art sprite generator for 2D games.** Turn a character description or concept art into an animated sprite sheet. dotomata (*dot + automata*) checks every frame and exports a transparent PNG and a motion JSON with frame positions and timing.
+
+[Codex plugin](#install-as-a-codex-plugin) · [Claude Code plugin](#install-as-a-claude-code-plugin) · [Python CLI](#use-the-standalone-cli)
 
 ![Animated pixel art sprites made with dotomata: two adventurers, a lynx and a tortoise, each idling and then attacking](https://raw.githubusercontent.com/zeikar/dotomata/main/docs/images/demo.gif)
 
@@ -10,14 +12,14 @@
 
 - **Every build is checked.** A sheet is written only if the figure is the target height, its feet sit on the foot row in every standing frame, it stays within the palette cap, it has no semi-transparent pixels, nothing touches the cell border, and every required action has its exact frame count.
 - **Reproducible rebuilds.** Every output is rebuilt from committed sources (the generated image, the grid, the hand-fix list, the part data). Outputs carry no dates, paths or tool versions, and the dependencies are pinned, so the same sources give the same pixels. `dotomata verify` rebuilds everything and compares it with what is on disk.
-- **Provenance for every generated image.** Each run records its prompt, references, model, generation count and the image's sha256. The image is read from the run's own Codex session, never from a file the model saved, and a duplicate of any recorded image is refused.
-- **Human checkpoints.** The person adopts the candidate and approves the final animation. Every decision is recorded with its reason. The plugin starts each segment only once the previous checkpoint is on file, and the CLI refuses to record checkpoint 2 or 3 before the one before it is approved. Generation has a hard cap per character.
+- **Provenance for every generated image.** Each run records its prompt, references, generator, generation count and the image's sha256. The image is read from the run's own Codex session, never from a file the model saved, and a duplicate of any recorded image is refused.
+- **Human checkpoints.** You pick the base pose and approve the final animation. Both plugins record each decision and its reason. The CLI enforces the order of approvals and a generation cap per character.
 - **Rigged motions, not generated frames.** The image model draws one standing pose. Parts (head, torso, arms, legs, weapon, shield...) are split on a shared rig, and motion templates move them by whole pixels, so every frame stays on the same grid and palette, and a new character reuses every animation.
 
 ## How it works
 
 1. **Concept art** (optional): a card illustration of the character, which the sprite is then drawn from.
-2. **Base pose**: the Codex CLI draws one standing pose on magenta. A size pass shrinks the chosen design to the target height in code and has the model clean it up on that grid.
+2. **Base pose**: Codex draws one standing pose on magenta. A size pass shrinks the chosen design to the target height in code and has the model clean it up on that grid.
 3. **Pixel grid and palette**: the background is keyed out, the model's pixel grid is found and colours are reduced to a small palette.
 4. **Hand fixes**: cell-level edits in a list (from an agent, or painted by you), counted per category.
 5. **Parts and rig**: each cell is assigned to a part; joints, hidden cells and alternative drawings are added.
@@ -27,7 +29,30 @@
 ## Requirements
 
 - [uv](https://docs.astral.sh/uv/). It installs the pinned Python 3.12, Pillow and numpy on first run.
-- The [Codex CLI](https://github.com/openai/codex), logged in, with image generation available. Image generation in Codex needs a ChatGPT plan that includes it. Only the generate commands use Codex; converting, building and verifying work without it.
+- For new artwork, access to Codex image generation. The Codex plugin uses the built-in image tool. Claude Code and the standalone CLI run `codex exec` through a signed-in [Codex CLI](https://github.com/openai/codex). Conversion, builds and verification work offline once dependencies are installed.
+
+## Install as a Codex plugin
+
+The plugin generates images directly in your local Codex conversation. It needs interactive terminal support and access to the session’s generated images. No separate API key is required.
+
+Run these commands in a terminal with a recent Codex CLI.
+
+```sh
+codex plugin marketplace add zeikar/dotomata
+codex plugin add dotomata@dotomata
+```
+
+For a local checkout, use `codex plugin marketplace add /path/to/dotomata` in the first step. Codex installs a cached copy, so reinstall the plugin after editing the checkout.
+
+Start a new Codex session in your game project. In the CLI, type `$` to [select a skill](https://learn.chatgpt.com/docs/build-skills) or try one of these prompts.
+
+```text
+$dotomata:sprite Make an animated sprite sheet for a lantern-carrying slime.
+$dotomata:card-art Make a portrait and bust for knight.
+$dotomata:card-art Draw a battle scene for backgrounds/forest_path.
+```
+
+Both skills offer to initialize a new project. Codex generates one candidate at a time and shows a comparison sheet for your pick. For sprites, it also asks you to review the final GIF.
 
 ## Install as a Claude Code plugin
 
@@ -53,7 +78,7 @@ The plugin adds two skills and an agent:
 
 The skills check the prerequisites on first use and offer to create `dotomata.json` in your project.
 
-## Use the CLI without Claude Code
+## Use the standalone CLI
 
 ```sh
 uvx dotomata --help            # run without installing
@@ -71,7 +96,7 @@ Every path in the config is relative to the directory you run it from (or `--roo
 
 ## Quick start
 
-In your project folder:
+With either plugin, you can start by describing a character. To set up the same example by hand, run this in your game project folder.
 
 ```sh
 uvx dotomata init        # writes dotomata.json and sprites/.gitignore
@@ -93,7 +118,7 @@ Describe a character in `sprites/source/knight/unit.json`:
 }
 ```
 
-Then, in Claude Code, run `/dotomata:sprite knight`. Without Claude Code, follow [Your first unit](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md#your-first-unit): `generate`, `reduce`, `checkpoint`, `convert`, `fix`, `parts`, `assemble`, `build`, `verify`.
+Then run `$dotomata:sprite knight` in Codex or `/dotomata:sprite knight` in Claude Code. With the standalone CLI, follow [Your first unit](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md#your-first-unit): `generate`, `reduce`, `checkpoint`, `convert`, `fix`, `parts`, `assemble`, `build`, `verify`.
 
 ## Outputs
 

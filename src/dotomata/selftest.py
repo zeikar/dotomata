@@ -1446,11 +1446,12 @@ def run(config: Path | None = None) -> int:
         tests.append((f"motion: templates, rigs and kinds of {config}", lambda tmp: test_motion_rules(own)))
     # Imported here: they build on this module's helpers.
     from .selftest_art import TESTS as ART_TESTS
+    from .selftest_native import TESTS as NATIVE_TESTS
     from .selftest_provenance import TESTS as PROVENANCE_TESTS
     from .selftest_refadopt import TESTS as REFADOPT_TESTS
     from .selftest_rigs import TESTS as RIG_TESTS
     tests += [(name, lambda tmp, fn=fn: fn(real_ctx, tmp))
-              for name, fn in RIG_TESTS + ART_TESTS + PROVENANCE_TESTS + REFADOPT_TESTS]
+              for name, fn in RIG_TESTS + ART_TESTS + NATIVE_TESTS + PROVENANCE_TESTS + REFADOPT_TESTS]
     failures = 0
     for name, fn in tests:
         with tempfile.TemporaryDirectory(prefix="dotomata-selftest-") as tmp:

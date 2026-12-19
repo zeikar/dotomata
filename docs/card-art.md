@@ -44,8 +44,8 @@ Pixels whose hue (degrees) is within `hue_from` and whose saturation is at least
 
 ### Prompt
 
-- Line 1 is `generation.tool_instruction`.
-- Line 2 is `Image: ` + `art.common_prompt` + `art.composition_sentence` + `art.design_rule_sentence` + `design`. The sprite's `common_prompt`, size sentence and `sprite_note` are not used.
+- Only `codex exec` prepends `generation.tool_instruction`. The [Codex plugin](sprites.md#codex-plugin) sends the image prompt directly.
+- The image prompt is `Image: ` + `art.common_prompt` + `art.composition_sentence` + `art.design_rule_sentence` + `design`. The sprite's `common_prompt`, size sentence and `sprite_note` are not used.
 - Then: `--note` (`Changes from the previous candidate: ...`), `art.style_reference_sentence` if `art.style_reference` is set, `art.dot_reference_sentence` if the unit has a built sprite, and the i-th `--variant` (`For this candidate: ...`) on run i.
 - Attached images: the style reference (if set; its path and sha256 go into the record's `style_reference`, and a missing file stops the run) and the unit's `dot_ref.png` (if it has a built sprite; recorded as `reference` with mode `dot`).
 - Edit `art.common_prompt` to set your own card art style, or set `art.style_reference` to a picture in that style.

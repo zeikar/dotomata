@@ -73,12 +73,7 @@ def cmd_generate(ctx, args):
     failed = False
     for i, run in enumerate(result["runs"], 1):
         e = run["entry"]
-        print(f"run {i}" + (f" (variant: {e['variant']})" if e["variant"] else "") + ":")
-        print(f"  image generation calls: {e['image_generation_calls']} "
-              f"(json items {run['counted']['json_items']}, rollout {run['counted']['rollout_calls']}, "
-              f"generated files {len(run['counted']['generated_files'])}; "
-              f"image from {run['counted']['image_source'] or 'nowhere'})")
-        print(f"  codex session events: {run['workdir']}/codex_events.jsonl (not committed)")
+        artcli.print_run_header(i, run)
         if run["candidate"]:
             print(f"  candidate: {run['candidate']}")
             if e["height_check"] is not None:
@@ -455,7 +450,7 @@ def cmd_init(args):
     return 0
 
 
-def main(argv=None) -> int:
+def main(argv=None, *, native_images=None) -> int:
     p = argparse.ArgumentParser(prog="dotomata", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--root", type=Path, default=Path("."),
@@ -478,7 +473,7 @@ def main(argv=None) -> int:
                      help="design pass for a unit with card art: draw it from its adopted card art (art/art.json)")
     g.add_argument("--note", action="append", help="what to change after a rejected candidate (repeatable)")
     g.add_argument("--batch", type=int, default=1, metavar="N",
-                   help="run N codex executions at once, one image each (1..generation.batch_max)")
+                   help="request N candidates, one image each (1..generation.batch_max)")
     g.add_argument("--variant", action="append",
                    help="extra prompt line for one run: the i-th --variant goes to run i (repeatable)")
 
@@ -552,6 +547,7 @@ def main(argv=None) -> int:
             return cmd_selftest(args)
         root = args.root.resolve()
         ctx = load_context(root, args.config.resolve() if args.config is not None else None)
+        ctx.native_images = native_images
         if args.command in ("generate", "build", "palette-swap", "art"):
             # These write files named by unit id; two units sharing an id would overwrite each other.
             unit_paths_by_id(ctx)

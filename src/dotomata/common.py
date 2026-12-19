@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,6 +24,7 @@ class SpriteError(Exception):
 class Context:
     root: Path
     project: dict
+    native_images: Callable[[list[str], list[Path]], list[dict]] | None = None
 
     @property
     def source_dir(self) -> Path:

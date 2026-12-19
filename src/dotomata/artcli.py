@@ -8,16 +8,24 @@ from .codexrun import mark_invalid
 from .common import json_bytes, load_unit
 
 
+def print_run_header(i: int, run: dict) -> None:
+    e = run["entry"]
+    print(f"run {i}" + (f" (variant: {e['variant']})" if e["variant"] else "") + ":")
+    if run["workdir"] is None:
+        print(f"  image generation calls: {e['image_generation_calls']} (Codex image_gen)")
+        return
+    print(f"  image generation calls: {e['image_generation_calls']} "
+          f"(json items {run['counted']['json_items']}, rollout {run['counted']['rollout_calls']}, "
+          f"generated files {len(run['counted']['generated_files'])}; "
+          f"image from {run['counted']['image_source'] or 'nowhere'})")
+    print(f"  codex session events: {run['workdir']}/codex_events.jsonl (not committed)")
+
+
 def _print_runs(result: dict) -> int:
     failed = False
     for i, run in enumerate(result["runs"], 1):
         e = run["entry"]
-        print(f"run {i}" + (f" (variant: {e['variant']})" if e["variant"] else "") + ":")
-        print(f"  image generation calls: {e['image_generation_calls']} "
-              f"(json items {run['counted']['json_items']}, rollout {run['counted']['rollout_calls']}, "
-              f"generated files {len(run['counted']['generated_files'])}; "
-              f"image from {run['counted']['image_source'] or 'nowhere'})")
-        print(f"  codex session events: {run['workdir']}/codex_events.jsonl (not committed)")
+        print_run_header(i, run)
         if run["candidate"]:
             print(f"  candidate: {run['candidate']} (preview folder, not committed until adopted)")
         if e["note"]:
@@ -86,7 +94,7 @@ def cmd_bg(ctx, args) -> int:
 
 
 def _generate_options(p) -> None:
-    p.add_argument("--batch", type=int, default=1, metavar="N", help="run N codex executions at once, one image each")
+    p.add_argument("--batch", type=int, default=1, metavar="N", help="request N candidates, one image each")
     p.add_argument("--variant", action="append",
                    help="extra prompt line for one run: the i-th --variant goes to run i (repeatable)")
     p.add_argument("--note", action="append", help="what to change after a rejected batch (repeatable)")

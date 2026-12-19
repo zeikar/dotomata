@@ -1,5 +1,5 @@
-"""Step 1: AI base poses through `codex exec` (codexrun: one image per
-codex run, up to batch_max runs at once, a hard cap per unit), plus the user
+"""Step 1: AI base poses through Codex (codexrun: one image per
+run, up to batch_max runs per batch, a hard cap per unit), plus the user
 checkpoint log (checkpoints.json)."""
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from .build import reference_height
-from .codexrun import Target, check_banned, check_batch, display_path, run_batch, write_sheet
+from .codexrun import Target, check_batch, checked_prompt, display_path, run_batch, write_sheet
 from .common import Context, SpriteError, Unit, drawn_height, json_bytes, read_json, sha256_file
 from .convert import convert_image
 from .imaging import load_rgba
@@ -37,7 +37,6 @@ def require_design(unit: Unit) -> str:
 
 def build_prompt(ctx: Context, unit: Unit, notes: list[str], reference_mode: str | None,
                  variant: str | None = None) -> str:
-    gen = ctx.project["generation"]
     design = require_design(unit)
     kind = ctx.project["kinds"][unit.kind]
     # Without a stated size the AI drew a humanoid about 132 px tall against the 80 px target.
@@ -49,8 +48,7 @@ def build_prompt(ctx: Context, unit: Unit, notes: list[str], reference_mode: str
     if note is not None and (not isinstance(note, str) or not note.strip()):
         raise SpriteError(f"unit '{unit.id}': sprite_note must be a non-empty string")
     description = (note.strip() + " " + design) if note else design
-    lines = [gen["tool_instruction"],
-             "Image: " + per_body(ctx, unit, "common_prompt") + " " + size + " " + description]
+    lines = ["Image: " + per_body(ctx, unit, "common_prompt") + " " + size + " " + description]
     if notes:
         lines.append("Changes from the previous candidate: " + " ".join(notes))
     if reference_mode is not None:
@@ -64,9 +62,7 @@ def build_prompt(ctx: Context, unit: Unit, notes: list[str], reference_mode: str
         lines.append("Also restore: " + details.strip().rstrip(".") + ".")
     if variant:
         lines.append("For this candidate: " + variant)
-    prompt = "\n".join(lines)
-    check_banned(ctx, f"unit '{unit.id}'", prompt)
-    return prompt
+    return checked_prompt(ctx, f"unit '{unit.id}'", lines)
 
 
 def body_type(unit: Unit) -> str:
@@ -143,7 +139,7 @@ def _check_reference(unit: Unit, reference: Path, mode: str) -> None:
 
 def generate(ctx: Context, unit: Unit, reference: Path | None, notes: list[str],
              reference_mode: str | None = None, batch: int = 1, variants: list[str] | None = None) -> dict:
-    """Runs `batch` codex executions at once, one image each. reference_mode is
+    """Requests `batch` images from Codex, one per run. reference_mode is
     "scale" (another unit as a scale reference), "design" (this unit redrawn from its
     own earlier candidate), "design-file" (redrawn from a prepared image in its
     folder) or "art" (drawn from its adopted card art); it is required with a

@@ -17,7 +17,7 @@ from typing import Callable
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from .codexrun import Target, calls_used, check_banned, check_batch, display_path, load_record, run_batch, write_sheet
+from .codexrun import Target, calls_used, check_batch, checked_prompt, display_path, load_record, run_batch, write_sheet
 from .common import (Context, SpriteError, Unit, json_bytes, load_unit, parse_hex, read_json, sha256_file,
                      unit_paths_by_id)
 from .generate import require_design
@@ -148,10 +148,9 @@ def style_reference(ctx: Context) -> Path | None:
 
 
 def art_prompt(ctx: Context, unit: Unit, notes: list[str], dot_reference: bool, variant: str | None = None) -> str:
-    gen, a = ctx.project["generation"], ctx.project["art"]
+    a = ctx.project["art"]
     design = require_design(unit)
-    lines = [gen["tool_instruction"],
-             "Image: " + " ".join([a["common_prompt"], a["composition_sentence"], a["design_rule_sentence"], design])]
+    lines = ["Image: " + " ".join([a["common_prompt"], a["composition_sentence"], a["design_rule_sentence"], design])]
     if notes:
         lines.append("Changes from the previous candidate: " + " ".join(notes))
     if a.get("style_reference"):
@@ -160,13 +159,11 @@ def art_prompt(ctx: Context, unit: Unit, notes: list[str], dot_reference: bool, 
         lines.append(a["dot_reference_sentence"])
     if variant:
         lines.append("For this candidate: " + variant)
-    prompt = "\n".join(lines)
-    check_banned(ctx, f"card art of '{unit.id}'", prompt)
-    return prompt
+    return checked_prompt(ctx, f"card art of '{unit.id}'", lines)
 
 
 def generate_art(ctx: Context, unit: Unit, notes: list[str], batch: int = 1, variants: list[str] | None = None) -> dict:
-    """One codex run per candidate, all at once. Every run sends the style reference
+    """One Codex image per candidate. Every run sends the style reference
     when the config sets one; a unit with a built sprite also sends its dot reference."""
     _refuse_recolor(unit)
     require_design(unit)

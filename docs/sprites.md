@@ -27,7 +27,7 @@ This is the reference for making an animated pixel sprite with dotomata: the fil
 
 The steps for one unit:
 
-1. **Base pose.** `generate` asks the Codex CLI for one standing pose per run, on a flat magenta background. A size pass then redraws the chosen design at the target height.
+1. **Base pose.** `generate` asks Codex for one standing pose per run, on a flat magenta background. A size pass then redraws the chosen design at the target height.
 2. **Grid and palette.** `convert` keys out the background, finds the pixel grid the model drew on and writes `grid.txt` and `palette.json`.
 3. **Hand fixes.** Cell edits go in `fixes.json`; `grid.txt` itself is never edited.
 4. **Parts.** `parts_mask.txt` assigns every cell to a part of the rig (head, torso, arms, legs, weapon...), and `parts.json` places the joints and any extra drawings.
@@ -36,12 +36,12 @@ The steps for one unit:
 
 ## Running the commands
 
-dotomata needs [uv](https://docs.astral.sh/uv/). Generation (`generate`, `art generate`, `bg generate`) also needs the [Codex CLI](https://github.com/openai/codex), logged in (`codex login status`) with image generation enabled (`codex features list` shows `image_generation` as `true`). Nothing else needs codex.
+dotomata needs [uv](https://docs.astral.sh/uv/). The [Codex plugin](../README.md#install-as-a-codex-plugin) uses the current session’s [built-in image tool](#codex-plugin). In Claude Code and the standalone CLI, generation (`generate`, `art generate`, `bg generate`) also needs the [Codex CLI](https://github.com/openai/codex), logged in (`codex login status`) with image generation enabled (`codex features list` shows `image_generation` as `true`). Nothing else needs codex.
 
 Run every command from your project root:
 
 ```sh
-uv run --project /path/to/dotomata dotomata <command> ...   # a clone of the repo, or the installed plugin's folder
+uv run --project /path/to/dotomata dotomata <command> ...   # a clone of the repo, or the Claude Code plugin folder
 uvx --from git+https://github.com/zeikar/dotomata dotomata <command> ...   # without a clone
 ```
 
@@ -51,7 +51,7 @@ The examples below write `dotomata` for whichever you use. `dotomata --help` and
 
 ## Your first unit
 
-A walk-through for a humanoid with a staff, using the CLI directly. In Claude Code, the `sprite` skill runs the same steps for you and stops at the two points where you decide (see [Segments and checkpoints](#segments-and-checkpoints)).
+A walk-through for a humanoid with a staff, using the CLI directly. In Codex and Claude Code, the `sprite` skill runs the same steps for you and stops at the two points where you decide (see [Segments and checkpoints](#segments-and-checkpoints)).
 
 **1. Describe the unit.** Create `sprites/source/botanist/unit.json`:
 
@@ -142,7 +142,7 @@ build/sprites/<unit>/             sprite outputs: point paths.output at your eng
 
 - Commit the sources and the outputs, including every generated image and record. No Git LFS is needed at these sizes.
 - `<unit>` is the folder path under the source folder. File and frame names use the `id` from `unit.json`. Sprite outputs go under the folder path; card art output folders and `kinds.*.reference_unit` use the id.
-- codex session logs are never kept in the project: each run works in its own temp folder outside it.
+- dotomata keeps Codex session logs out of the project.
 - Outputs contain no dates, absolute paths or tool versions, so they rebuild identically elsewhere.
 
 | Source (`sprites/source/<unit>/`) | Written by | Content |
@@ -345,7 +345,7 @@ What each default template moves (`offsets` per layer). Where two overlapping la
 | Command | What it does | Writes to |
 |---|---|---|
 | `init [--force]` | Writes the default config and a `.gitignore` for the preview folder. | project root |
-| `generate <unit> [--batch N] [--variant "..."]... [--from-art \| --reference <png> \| --design-from candidate_N.png \| --design-from-file ref_*.png] [--note "..."]...` | Starts N codex runs at once, one standing pose each. Comparison sheet `sprites/out/<unit>/batch_<first>-<last>.png`. | source |
+| `generate <unit> [--batch N] [--variant "..."]... [--from-art \| --reference <png> \| --design-from candidate_N.png \| --design-from-file ref_*.png] [--note "..."]...` | Requests N standing poses, one per run. Comparison sheet `sprites/out/<unit>/batch_<first>-<last>.png`. | source |
 | `recheck <unit> candidate_N.png...` | Measures recorded candidates again with the current settings and rewrites only their three height fields. | source |
 | `reduce <unit> --candidate candidate_N.png [--height H] [--force]` | Size pass: converts the candidate at its own grid, shrinks it to the target height and writes `ref_<H>px_x<block>.png` and its record. The reduced grid goes to `sprites/out/<unit>/ref_*_grid.txt`. | source |
 | `convert <unit> [--candidate f \| --input path] [--preview] [--force]` | Image to `grid.txt`, `palette.json`, `convert.json`. The default input is the image adopted at checkpoint 1. `--preview` writes those three to the preview folder instead, to look at another candidate; they stay there until the next `--preview`. `convert_zoom.png` always goes to the preview folder, rewritten by every `convert`. Prints the grid found, the height with its target and check (judged as `generate` judges candidates), the width against the cell width (with the same warning as `generate`), the cells per colour (a symbol on one or two cells is the first place to look for a stray colour), the pink edge cells, and a warning when the bottom two rows are the same, only the darkest colour, and over a different row (a one-block sole read as two rows). | source |
@@ -403,7 +403,7 @@ How `convert` turns a generated image into a grid. The settings are `convert` an
 
 The workflow splits one unit into three segments with checkpoints between them. Checkpoints are records in `checkpoints.json`; each segment starts by requiring the previous one (`checkpoint <unit> --require N`), so nothing moves on without a decision on file.
 
-There are three numbered checkpoints, plus 1a when the size pass is used. **The person sees two of them: checkpoint 1 (adopting a candidate) and checkpoint 3 (the final GIF).** Checkpoint 1a (picking the design for the size pass) and checkpoint 2 (the hand fixes) are made and recorded by whoever runs the pipeline (in Claude Code, the main conversation), and shown to the person together with the next checkpoint. Showing all four to the person makes every unit wait on them twice as often; anything the person later disagrees with can still be redone. When a person runs the CLI alone, they make all four calls themselves.
+There are three numbered checkpoints, plus 1a when the size pass is used. **The person sees two of them: checkpoint 1 (adopting a candidate) and checkpoint 3 (the final GIF).** Checkpoint 1a (picking the design for the size pass) and checkpoint 2 (the hand fixes) are made and recorded by whoever runs the pipeline (in both plugins, the main conversation), and shown to the person together with the next checkpoint. Showing all four to the person makes every unit wait on them twice as often; anything the person later disagrees with can still be redone. When a person runs the CLI alone, they make all four calls themselves.
 
 - Checkpoints 1 and 3 are never approved in the person's place. Choices outside the spec (a unit's own height), reaching a generation cap and the size-pass fallback below are also the person's.
 - While a unit is in progress, the pipeline code is not changed; a tool that blocks is reported.
@@ -449,7 +449,7 @@ It also prints the figure's width against the kind's cell width (not recorded). 
 ### Rejecting and redoing
 
 - After a rejection, put the reason in `--note` for the next run. If only the size or pixel scale was wrong and the design is fine, go to the size pass: `--design-from` (the candidate itself as reference) did not hold the size reliably.
-- `generate` exits 1 when any run has an `error`, most often a run that gave no picture (a refusal, a usage limit, a timeout), even if the others gave usable candidates: read every run's result and the `unit total` it prints. How such runs are numbered and counted is under [One image per run](#one-image-per-run) and [Counting generations](#counting-generations). The `error` of a run with no picture (`codex finished without an image` when codex itself finished normally) ends with the cause the image tool reported in the run's session record, when there is one, such as `(moderation_blocked: Your request was rejected by the safety system. ... safety_violations=[violence].)`. Without a cause, look in the session record (`$CODEX_HOME/sessions/`).
+- `generate` exits 1 when any run has an `error`, most often a run that gave no picture (a refusal, a usage limit, a timeout), even if the others gave usable candidates: read every run's result and the `unit total` it prints. How such runs are numbered and counted is under [One image per run](#one-image-per-run) and [Counting generations](#counting-generations). With `codex exec`, the `error` of a run with no picture (`codex finished without an image` when codex itself finished normally) ends with the cause the image tool reported in the run's session record, when there is one, such as `(moderation_blocked: Your request was rejected by the safety system. ... safety_violations=[violence].)`. Without a cause, look in the session record (`$CODEX_HOME/sessions/`).
 - **To run only the failed runs again**, call `generate` with `--batch` set to their number and only their `--variant`s, in the same order, with the same `--note`s and reference; each run's `prompt`, `variant` and `reference` are in `generation.json`. The new runs take the lowest free candidate numbers (first the gaps the failed runs left) and count toward the cap like any other. After a refusal, change the wording (`--note`, or the variant text) rather than resending it.
 - Image models refuse some prompts as violent, and not always the same prompt. Describe weapons and hostile creatures by how they look, not by what they do to people: "a short wooden spear", not "sharpened, ready to poke"; leave out "raids travellers".
 - **A reference you prepared yourself**, such as art that is already a sprite at the target size, is used with `--design-from-file`: draw it as square blocks on magenta with a margin, like `reduce`'s output, and put it in the unit folder as `ref_<something>.png` (no record needed). Do not give it a name `reduce` writes (`ref_<H>px_x<block>.png`). Run it like a size pass: `--batch 3` with the three variants above, where `<H>` and `<block>` are its own height in blocks and its block size. There is no design pick (1a): its candidates go straight to checkpoint 1. It has no record, so the fallback below cannot adopt it.
@@ -495,7 +495,7 @@ dotomata checkpoint <unit> --require 2                              # exit 1 unl
 
 ## Generation guardrails
 
-The rules every `codex exec` run follows, for sprites, card art and backgrounds alike (`codexrun.py`).
+Sprites, card art and backgrounds share the same prompt checks, limits, duplicate detection and generation records (`codexrun.py`).
 
 ### Caps
 
@@ -504,8 +504,8 @@ The rules every `codex exec` run follows, for sprites, card art and backgrounds 
 
 ### One image per run
 
-- The first prompt line is `generation.tool_instruction`: call the image tool exactly once, do not retry, do not save, copy or move an image file, do not call the tool again to fetch or show the picture, reply with one word. Without a stated count, runs generated more than asked. When told to save the picture, a run that failed to save it generated again. When not told to save, a run would sometimes call the tool once more to "hand over" its picture, and that second call draws a different picture from a throwaway prompt. So nothing is saved by the model; the tool reads the picture from the session record ([Provenance](#provenance)).
-- The runs of a batch run at the same time, each in its own temp folder outside the project. Candidate numbers are reserved by the parent before any run starts (a number on disk or named as a candidate in the record is skipped), so a run that gave no picture leaves a gap in its batch (`candidate_1`, `candidate_3`) that a later batch fills. Only the parent writes the record, after every run has finished; failed runs are recorded too, and counted as below.
+- In the standalone CLI and Claude Code, the first prompt line is `generation.tool_instruction`: call the image tool exactly once, do not retry, do not save, copy or move an image file, do not call the tool again to fetch or show the picture, reply with one word. Without a stated count, runs generated more than asked. When told to save the picture, a run that failed to save it generated again. When not told to save, a run would sometimes call the tool once more to "hand over" its picture, and that second call draws a different picture from a throwaway prompt. So nothing is saved by the model; the tool reads the picture from the session record ([Provenance](#provenance)).
+- The Codex plugin runs a batch sequentially. The CLI and Claude Code run it in parallel, each run in its own temp folder outside the project. Candidate numbers are reserved before any run starts (a number on disk or named as a candidate in the record is skipped), so a run that gave no picture leaves a gap in its batch (`candidate_1`, `candidate_3`) that a later batch fills. Only the parent writes the record, after every run has finished; failed runs are recorded too, and counted as below.
 - The i-th `--variant` is added to the i-th run as `For this candidate: ...`; more variants than runs is refused. `--note` goes to every run as `Changes from the previous candidate: ...`.
 - The sprite comparison sheet shows the candidates side by side at one height (`preview.batch_sheet_height`) with file name and height check. A run without an image is an empty panel with its error.
 
@@ -527,7 +527,15 @@ A sprite run takes at most one reference, and every run of a batch gets the same
 
 - Do not use a scale reference for a new character's design: a new character given an existing one as reference came out with the existing one's face. Put what differs from your other characters (hair shape and colour, outfit, equipment, build) into `design` instead.
 
+### Codex plugin
+
+The [plugin entry point](../codex/workflow.md) uses the same commands and project files. After checking the batch, it gives Codex one prompt and its reference paths at a time. The prompt starts with `Image:` because the skill calls `image_gen` directly. Each record identifies the generator as `codex:image_gen` and leaves `codex_version`, `model` and `effort` null. The plugin cannot infer those values from the image.
+
+For each call the plugin compares the PNG filenames in `$CODEX_HOME/generated_images/$CODEX_THREAD_ID/` before and after the call. It accepts a single new, readable PNG from that thread. A missing image, tool failure or duplicate counts as one attempt. Multiple new PNGs are ambiguous, so the plugin counts them all, rejects the result and stops the batch. Keep the terminal session open until the command has written the batch record and comparison sheet. The plugin never reads conversation logs.
+
 ### The codex run
+
+The execution and session log details below apply to the standalone CLI and Claude Code.
 
 - Each run is `codex exec --skip-git-repo-check -c project_doc_max_bytes=0 --json -m <model> -c model_reasoning_effort=<effort> --sandbox workspace-write -C <temp folder>`, started in a temp folder outside the project so no project instructions file reaches the prompt. Codex's own global instructions (`$CODEX_HOME/AGENTS.md`) still reach it: keep anything there that would change a drawing out of it. References go in with `-i`.
 - The prompt goes through standard input, because `-i` takes several values and would swallow a positional prompt.
@@ -542,7 +550,7 @@ A sprite run takes at most one reference, and every run of a batch gets the same
 
 ### Provenance
 
-A run's picture is taken only from that run's own codex thread. When models were told to save into a working folder, one run of a parallel batch could not find its file and copied the picture of another run running at the same time. So:
+The [Codex plugin](#codex-plugin) takes each new picture from the active thread. Each `codex exec` run takes its picture from its own thread. When models were told to save into a working folder, one run of a parallel batch could not find its file and copied the picture of another run running at the same time. So:
 
 - The picture is the first generation in the session record (in the order generation ids first appear) whose `status` is `completed` and whose base64 `result` starts with the PNG signature. Extra pictures from a run that broke the one-call rule are not used (`note`: the run generated more than once); they still count.
 - A `result` that is not valid base64 or not a PNG is skipped and counted in the `note`.
@@ -570,11 +578,12 @@ A run's picture is taken only from that run's own codex thread. When models were
 | `selftest_refadopt.py` | Adopting a reduced reference: refusals, records, `convert` and `verify --convert`. |
 | `selftest_rigs.py` | Beast, flyer and bow with the real rigs and templates: draw order, breathing and wing beat, strike frames, the air point, height. |
 | `selftest_art.py` | Card art and backgrounds: prompts, `dot_ref.png`, `--from-art`, separate counts and caps, adoption and bust refusals, build and `verify`, placeholders, recolour, cover-fit. |
+| `selftest_native.py` | Codex plugin requests, references, candidate selection from the current thread, height checks, duplicates, failures and caps. |
 | `selftest_provenance.py` | Which picture a run gets, the cause of a refused call, and `invalidate`. |
 
 ## Following the workflow from any tool
 
-These docs and the CLI are the whole procedure. The Claude Code plugin adds only the conversation around it: the `sprite` skill dispatches the `sprite-artist` agent once per segment, shows results, and records checkpoints 1a and 2 itself and checkpoints 1 and 3 from the person's answer. The agent never asks the person anything, never records a checkpoint and never commits. The `card-art` skill runs card art and backgrounds in the main conversation, without an agent.
+Both plugins follow the same checkpoints. The Codex plugin runs both skills in the current conversation and uses [native generation](#codex-plugin). In Claude Code, the `sprite` skill dispatches the `sprite-artist` agent once per segment, shows results, and records checkpoints 1a and 2 itself and checkpoints 1 and 3 from the person's answer. The agent never asks the person anything, never records a checkpoint and never commits. The `card-art` skill runs card art and backgrounds in the main conversation, without an agent.
 
 Any other tool follows the same segments and checkpoints: before checkpoints 1 and 3, give the person the paths of the files to look at and stop; then record their words with `checkpoint --record`.
 

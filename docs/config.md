@@ -126,17 +126,17 @@ Changing `preview` changes `<id>_zoom.png` and `<id>_preview.gif`, which are bui
 
 ## `generation`
 
-Sprite generation and everything every kind of generation shares (codex command, model, banned terms).
+Sprite generation and settings shared by every kind of generation. The [Codex plugin](sprites.md#codex-plugin) uses the current session's built-in tool. Only the standalone CLI and Claude Code use `codex_command`, `model`, `effort`, `timeout_seconds` and the `tool_instruction` prefix for `codex exec`.
 
 | Key | Default | Meaning |
 |---|---|---|
 | `cap_per_unit` | `15` | Most image generations one unit's sprite may use, over its whole history. A batch that would exceed it is refused before codex runs. |
-| `batch_max` | `3` | Most codex runs one `generate` may start at once. |
+| `batch_max` | `3` | Most candidates one `generate` may request. |
 | `codex_command` | `["codex"]` | Command that runs the Codex CLI. The environment variable `DOTOMATA_CODEX_CMD` replaces it (the selftest uses this for its fake codex). |
 | `model` | `gpt-6-luna` | Model passed to `codex exec -m`. It must be one your Codex account can use with image generation. |
 | `effort` | `medium` | Passed as `model_reasoning_effort`. |
 | `timeout_seconds` | `540` | A codex run that takes longer is stopped and recorded as failed (it still counts). The runs of a batch run at once, and `generation.json` is written only after the last one has finished. Claude Code stops a foreground command after 600 s, so the default stays below that: a slow batch is recorded before the command is cut. |
-| `tool_instruction` | (text) | First line of every prompt, for every kind: call the image tool exactly once, save nothing, reply with one word. See [one image per run](sprites.md#one-image-per-run). |
+| `tool_instruction` | (text) | First line for `codex exec`: call the image tool exactly once, save nothing, reply with one word. See [one image per run](sprites.md#one-image-per-run). |
 | `common_prompt` | `humanoid`, `creature` | The sprite style: pixel art, proportions, pose, side view facing right, outline, palette size, flat magenta background. `humanoid` (SD chibi, standing) for units of kind `humanoid`, `creature` (an idle battle stance, standing or hovering) for every other kind, as with `art_reference_sentences`; other keys are ignored. A single text instead goes to every unit. A humanoid that flies still gets the humanoid text: say in its `sprite_note` that it hovers. |
 | `size_sentence` | `humanoid`, `creature` | Asks for the target height and cell (a humanoid head to foot, a creature top to bottom). Placeholders `{height}`, `{cell_width}`, `{cell_height}`. Picked like `common_prompt`; a single text goes to every unit. |
 | `scale_reference_sentence` | (text) | Sent with `generate --reference`. |
@@ -145,7 +145,7 @@ Sprite generation and everything every kind of generation shares (codex command,
 | `art_reference_sentences` | `humanoid`, `creature` | Sent with `generate --from-art`: `humanoid` for units of kind `humanoid`, `creature` (placeholder `{height}`) for every other kind. |
 | `banned_terms` | game and artist names | A prompt containing one of these (case-insensitive), from any part including `--note` and `--variant`, is refused before codex runs. |
 
-The sprite prompt is: `tool_instruction`, then `Image: ` + the unit's `common_prompt` and `size_sentence` + the unit's `sprite_note` + `design`, then optional lines for `--note`, the reference sentence, `restore_details` and `--variant`. Edit `common_prompt` to change the sprite style; keep the magenta background, which `convert` keys out.
+After any `tool_instruction` prefix, the sprite prompt is `Image: ` + the unit's `common_prompt` and `size_sentence` + the unit's `sprite_note` + `design`, then optional lines for `--note`, the reference sentence, `restore_details` and `--variant`. Edit `common_prompt` to change the sprite style; keep the magenta background, which `convert` keys out.
 
 ## `art`
 

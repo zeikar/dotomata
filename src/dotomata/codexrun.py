@@ -1,5 +1,5 @@
-"""Image generation through `codex exec`, shared by battle sprites, card art,
-backgrounds and any kind a caller adds: one image per codex run, up to batch_max runs at once, a hard cap
+"""Image generation through Codex, shared by battle sprites, card art,
+backgrounds and any kind a caller adds: one image per codex run, up to batch_max runs per batch, a hard cap
 per owner, banned-name checks, provenance checks (a run's image is read from
 its own codex thread and must not be recorded already), generation records and
 comparison sheets.
@@ -64,6 +64,15 @@ def check_banned(ctx: Context, label: str, prompt: str) -> None:
     banned = [t for t in ctx.project["generation"]["banned_terms"] if t.lower() in lowered]
     if banned:
         raise SpriteError(f"{label}: prompt names {banned}; do not use game or artist names")
+
+
+def checked_prompt(ctx: Context, label: str, lines: list[str]) -> str:
+    # Only a child Codex session needs instructions about invoking the tool.
+    if ctx.native_images is None:
+        lines = [ctx.project["generation"]["tool_instruction"], *lines]
+    prompt = "\n".join(lines)
+    check_banned(ctx, label, prompt)
+    return prompt
 
 
 def load_record(target: Target) -> dict:
@@ -304,32 +313,16 @@ def display_path(ctx: Context, path: Path) -> str:
         return str(path)
 
 
-def run_batch(ctx: Context, target: Target, prompts: list[str], run_variants: list[str | None],
-              references: list[Path], ref_record: dict | None, extra_fields: dict | None = None) -> dict:
-    """Runs one codex execution per prompt at once and records every run in the
-    target's record (only this process writes it, after every run has finished).
-    extra_fields are kind-specific record keys, placed before `error`.
-    Returns {"runs": [...], "first": N, "last": M}."""
-    for prompt in prompts:
-        check_banned(ctx, target.label, prompt)
-    gen = ctx.project["generation"]
+def _exec_runs(ctx: Context, target: Target, prompts: list[str], references: list[Path]) -> tuple[str, list[dict]]:
     cmd = codex_command(ctx)
     try:
         version = subprocess.run(cmd + ["--version"], capture_output=True, text=True, timeout=60).stdout.strip()
     except FileNotFoundError as e:
         raise SpriteError(f"codex command not found ({cmd[0]}); install codex or set generation.codex_command") from e
-    targets = reserve_candidates(target, len(prompts))
-    first, last = candidate_number(targets[0]), candidate_number(targets[-1])
     name = target.header.get("unit") or target.header.get("background") or "x"
     with ThreadPoolExecutor(max_workers=len(prompts)) as pool:
         runs = list(pool.map(lambda p: _run_codex(ctx, name, cmd, references, p), prompts))
-
-    results = []
-    target.out_dir.mkdir(parents=True, exist_ok=True)
-    # Read after every run has finished. Across processes this is best effort: it sees records
-    # that other processes finished writing before this point, not batches still running.
-    known = recorded_shas(ctx)
-    for run, prompt, variant, path in zip(runs, prompts, run_variants, targets):
+    for run in runs:
         counted = count_image_calls(run["stdout"], codex_home())
         image = counted.pop("image")  # bytes; the rest of `counted` is reported as it is
         had_image = image is not None
@@ -339,11 +332,6 @@ def run_batch(ctx: Context, target: Target, prompts: list[str], run_variants: li
         if had_image and counted["calls"] > 1:
             notes.append("the run generated more than once; kept the first complete picture")
         note = "; ".join(notes) or None
-        digest = hashlib.sha256(image).hexdigest() if had_image else None
-        refusal = None
-        if digest in known:
-            refusal = f"duplicate image: sha256 {digest} is already recorded in {known[digest]}"
-            image = None
         calls = counted["calls"]
         if had_image or run["error"] or counted["rollout_file"] is None or counted["tool_calls"]:
             # An image (even a refused one) means at least one call. Without one, the
@@ -352,20 +340,55 @@ def run_batch(ctx: Context, target: Target, prompts: list[str], run_variants: li
             # no generation this code knows, charge one call so the cap cannot be bypassed.
             # A file the model left in its working folder proves nothing and is never read.
             calls = max(calls, 1)
+        if not had_image:
+            run["error"] = run["error"] or "codex finished without an image"
+            if counted["failure"]:
+                run["error"] += f" ({counted['failure']})"
+        run.update(image=image, counted=counted, calls=calls, note=note, workdir=str(run["workdir"]))
+    return version, runs
+
+
+def run_batch(ctx: Context, target: Target, prompts: list[str], run_variants: list[str | None],
+              references: list[Path], ref_record: dict | None, extra_fields: dict | None = None) -> dict:
+    """Collects one result per prompt and writes the target's record after generation.
+    extra_fields are kind-specific record keys, placed before `error`.
+    Returns {"runs": [...], "first": N, "last": M}."""
+    for prompt in prompts:
+        check_banned(ctx, target.label, prompt)
+    targets = reserve_candidates(target, len(prompts))
+    gen = ctx.project["generation"]
+    if ctx.native_images is not None:
+        runs = ctx.native_images(prompts, references)
+        metadata = {"generator": "codex:image_gen", "codex_version": None, "model": None, "effort": None}
+    else:
+        version, runs = _exec_runs(ctx, target, prompts, references)
+        metadata = {"codex_version": version, "model": gen["model"], "effort": gen["effort"]}
+
+    first, last = candidate_number(targets[0]), candidate_number(targets[len(runs) - 1])
+    results = []
+    target.out_dir.mkdir(parents=True, exist_ok=True)
+    # Read after every run has finished. Across processes this is best effort: it sees records
+    # that other processes finished writing before this point, not batches still running.
+    known = recorded_shas(ctx)
+    for run, prompt, variant, path in zip(runs, prompts, run_variants, targets):
+        image = run["image"]
+        digest = hashlib.sha256(image).hexdigest() if image is not None else None
+        refusal = None
+        if digest in known:
+            refusal = f"duplicate image: sha256 {digest} is already recorded in {known[digest]}"
+            image = None
         entry = {
             "candidate": None,
             "date": datetime.date.today().isoformat(),
-            "codex_version": version,
-            "model": gen["model"],
-            "effort": gen["effort"],
+            **metadata,
             "batch": f"{first}-{last}",
             "variant": variant,
             "prompt": prompt,
             "reference": ref_record,
-            "image_generation_calls": calls,
+            "image_generation_calls": run["calls"],
             "output_sha256": None,
             **(extra_fields or {}),
-            "note": note,
+            "note": run.get("note"),
             "error": "; ".join(e for e in (run["error"], refusal) if e) or None,
         }
         if image is not None:
@@ -374,12 +397,7 @@ def run_batch(ctx: Context, target: Target, prompts: list[str], run_variants: li
             entry["candidate"] = path.name
             entry["output_sha256"] = digest
             known[entry["output_sha256"]] = f"this batch ({path.name})"
-        else:
-            if not entry["error"]:
-                entry["error"] = "codex finished without an image"
-            if counted["failure"] and not had_image:
-                entry["error"] += f" ({counted['failure']})"
-        results.append({"entry": entry, "workdir": str(run["workdir"]), "counted": counted,
+        results.append({"entry": entry, "workdir": run.get("workdir"), "counted": run.get("counted"),
                         "candidate": str(path) if entry["candidate"] else None})
 
     write_record(target, [r["entry"] for r in results])

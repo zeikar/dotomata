@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 
 from .art import adopt_candidate, load_image_rgb, placeholder_canvas, retire_candidate, write_comparison_sheet
-from .codexrun import Target, calls_used, check_banned, check_batch, run_batch
+from .codexrun import Target, calls_used, check_batch, checked_prompt, run_batch
 from .common import Context, SpriteError, json_bytes, parse_hex, read_json, sha256_file
 from .imaging import png_bytes, same_png
 
@@ -58,19 +58,17 @@ def bg_target(ctx: Context, bg: Background) -> Target:
 
 
 def bg_prompt(ctx: Context, bg: Background, notes: list[str], variant: str | None = None) -> str:
-    gen, b = ctx.project["generation"], ctx.project["bg"]
+    b = ctx.project["bg"]
     design = bg.data.get("design")
     if not isinstance(design, str) or not design.strip():
         raise SpriteError(f"background '{bg.id}': {DEFINITION} has no 'design' (the scene description)")
     scene = b["layouts"][bg.data["layout"]].format(design=design.strip().rstrip("."))
-    lines = [gen["tool_instruction"], "Image: " + scene + " " + b["common_prompt"]]
+    lines = ["Image: " + scene + " " + b["common_prompt"]]
     if notes:
         lines.append("Changes from the previous candidate: " + " ".join(notes))
     if variant:
         lines.append("For this candidate: " + variant)
-    prompt = "\n".join(lines)
-    check_banned(ctx, f"background '{bg.id}'", prompt)
-    return prompt
+    return checked_prompt(ctx, f"background '{bg.id}'", lines)
 
 
 def generate_bg(ctx: Context, bg: Background, notes: list[str], batch: int = 1, variants: list[str] | None = None) -> dict:

@@ -1,0 +1,24 @@
+{
+  "name": "dotomata",
+  "version": "0.1.1",
+  "description": "Create animated pixel sprites, character cards and backgrounds with Codex image generation and dotomata's checked, reproducible builds.",
+  "author": {
+    "name": "zeikar"
+  },
+  "homepage": "https://github.com/zeikar/dotomata",
+  "repository": "https://github.com/zeikar/dotomata",
+  "license": "MIT",
+  "keywords": ["pixel-art", "sprite", "sprite-sheet", "animation", "gamedev", "card-art", "image-generation"],
+  "skills": "./codex/skills/",
+  "interface": {
+    "displayName": "dotomata",
+    "shortDescription": "Make animated pixel sprites, card art and battle backgrounds.",
+    "developerName": "zeikar",
+    "category": "Creative",
+    "defaultPrompt": [
+      "Use dotomata to make an animated sprite sheet for a mossy slime.",
+      "Use dotomata to illustrate my knight's card and crop a bust.",
+      "Use dotomata to create a forest battle background."
+    ]
+  }
+}
