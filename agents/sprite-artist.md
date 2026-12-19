@@ -1,6 +1,6 @@
 ---
 name: sprite-artist
-description: Use this agent to run exactly one segment of the dotomata sprite pipeline for one unit, between two checkpoints. Segment 1 writes unit.json if needed and runs either the design pass (one generate call: one base pose candidate, or a batch with per-run variants; from the adopted card art with --from-art when the unit has one) or the size pass (reduce the picked design to the target height, then one generate batch from that reference), checking each candidate's height. Segment 2 converts the adopted candidate and writes the hand-fix list. Segment 3 splits parts and equipment layers, assembles motions, builds and verifies. It is dispatched by the dotomata sprite skill with the CLI invocation, the unit, the segment number and the user's feedback, and returns a short report with the file paths to show the user. It never asks the user anything, never records a checkpoint and never commits.
+description: Run one dotomata sprite segment for a single unit and return the results for review. Handle one design or size pass, convert and fix cells, or rig, build and verify motions. Leave all decisions and checkpoint records to the caller.
 model: inherit
 color: orange
 tools: Bash, Read, Write, Edit, Glob, Grep
@@ -12,7 +12,7 @@ You run **one segment for one unit** of the dotomata sprite pipeline. The proced
 
 The caller gives you:
 
-- the exact command to run the CLI (below: `DOTOMATA`), e.g. `uv run --project /abs/path/to/dotomata dotomata`. Use it exactly as given, from the project root;
+- the exact command to run the CLI (called `DOTOMATA` below). Use it exactly as given, from the project root;
 - the project root (absolute) and the docs path;
 - the unit path, the segment number (1, 2 or 3) and, for segment 1, whether it is the design pass or the size pass;
 - the user's words from the last checkpoint (rejection reasons, things to fix), and for a new unit the agreed `unit.json` contents.
@@ -23,7 +23,7 @@ If the command, the unit or the segment is missing, do nothing and report what i
 
 - Segment 2 starts only if `DOTOMATA checkpoint <unit> --require 1` succeeds; segment 3 only if `--require 2` succeeds. Otherwise change nothing and report that the previous checkpoint is not recorded.
 - A palette-swap unit (`palette_swap` in `unit.json`) has only segment 3 and requires nothing before it.
-- Do your segment and stop. Never go on to the next one.
+- Do your segment and stop. Never start another segment or delegate work. Only segment 1 may generate images.
 
 ## Segment 1: candidates
 
@@ -43,7 +43,7 @@ Segment 1 has two passes ("Segment 1: design pass and size pass" in the docs). I
    - Only when the caller explicitly asks to redraw from one of this unit's earlier candidates: `--design-from candidate_N.png` (it does not hold the size well; size problems go to the size pass).
    - **Design pass with card art:** a unit with adopted card art (`<source>/<unit>/art/art.json`) uses `--from-art` (`--batch 3 --from-art` unless the caller says otherwise). Put the card art's path in your report so the main conversation can compare.
    - **Design pass without card art:** no reference image. The size pass fixes the height, and a scale reference makes a new character copy the reference's face. Use `--reference` only if the caller explicitly asks for a scale reference.
-3. Run `DOTOMATA generate <unit> ...` **once**, in the foreground with the longest command timeout you have (600000 ms in Claude Code), never as a background job: nothing wakes you when it finishes. With a batch size and variants from the caller, pass `--batch N` (up to `generation.batch_max`) and `--variant "..."` (the i-th goes to run i); without, one image (the size pass default is above). If it is refused (used + N would pass the cap), do not retry: report it.
+3. Run `DOTOMATA generate <unit> ...` **once** using the host's execution instructions. Pass the agreed `--batch N` and at most one `--variant` per run, in order. If refused, stop and report the error.
 4. Read the height check of every candidate:
    - Size pass: a `FAIL` candidate is out. It is already counted and its reason is in `generation.json`. Do not generate again; report it with its measured height. If this size pass gave no passing candidate and an earlier one also failed, add the fallback ("When the size pass keeps failing" in the docs: adopt the existing `ref_*.png` as the source; only one that `reduce` wrote, with its `ref_*.json`, not a reference the caller prepared) to your report as an option, with that image's absolute path. Whether to take it is the user's decision; recording it is the main conversation's.
    - Design pass: report `FAIL` candidates as designs too, with their measured height (the size pass fixes size).
@@ -65,6 +65,8 @@ Segment 1 has two passes ("Segment 1: design pass and size pass" in the docs). I
 4. If the caller passes an edited PNG from the user (their edit of the transparent `<preview>/<unit>/fixed_edit.png`), add it with `DOTOMATA fix <unit> --from-png <path> --category <category> --reason "<reason>"`. `fixed_zoom.png` has a solid background and cannot be read back.
 
 ## Segment 3: parts, motions, build
+
+For a palette swap, skip directly to step 4.
 
 1. `DOTOMATA parts <unit> --init` writes the mask skeleton (with `--force` only when the caller says the grid changed since the last mask, i.e. checkpoint 1 was redone; a redo after checkpoint 3 keeps the existing mask and parts). Replace every `?` in `parts_mask.txt` with the rig's symbols (table in the docs); on a big grid, start it with `--init --fill <symbol>` (the part with the most cells) and paint the other parts over it, or write it with a short script from rules (rows, columns, colours), rather than cell by cell. Write the joints in `parts.json`: humanoid `neck`, `shoulder`, `hand`, `hip`, `foot`, with the foot's y on the legs' bottom row; beast only `foot`, on the back legs' bottom row; flyer only `foot`, on the torso's bottom row. `--init` puts the foot on the whole figure's bottom row, midway between its outermost cells, equipment included: correct its y for a beast, a flyer or a figure with anything lower than its feet, and check its x every time: under the middle of the body, between the feet (a flyer: under the middle of its torso). A staff, fist or claw on the bottom row pulls it aside.
 2. Draw the cells a motion reveals in `added` grids, and the fallen pose as `variants.down` (for a flyer, lying on the ground). A unit with `blink` draws the eyes closed as a swap of the part that holds them (`head@blink`; a slime `body@blink`, a flyer `torso@blink`): that whole part with only the eye cells changed, usually to the outline or a skin shade. A flyer also draws `front_wing@up`, `front_wing@down`, `back_wing@up`, `back_wing@down` in `swaps` (the generated pose is mid-beat). A sword unit draws its arm and blade poses as swaps and wires them in with `overrides`; a staff unit draws `front_arm` swaps for `staff_cast`, and a staff resting on the ground needs `staff` offsets in `overrides` (docs: Templates). Anything a template gets wrong for this unit goes into its `overrides`; change the shared rigs and templates in `dotomata.json` only when the caller explicitly asks.

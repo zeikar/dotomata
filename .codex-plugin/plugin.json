@@ -9,7 +9,7 @@
   "repository": "https://github.com/zeikar/dotomata",
   "license": "MIT",
   "keywords": ["pixel-art", "sprite", "sprite-sheet", "animation", "gamedev", "card-art", "image-generation"],
-  "skills": "./codex/skills/",
+  "skills": "./skills/",
   "interface": {
     "displayName": "dotomata",
     "shortDescription": "Make animated pixel sprites, card art and battle backgrounds.",

@@ -410,8 +410,8 @@ There are three numbered checkpoints, plus 1a when the size pass is used. **The 
 
 | Segment | Work | Shown at its end | Checkpoint |
 |---|---|---|---|
-| 1 | Write `unit.json`. Design pass and size pass (below). | Design candidate sheet, size-pass candidates and their sheet, `ref_*.png`; measured height, target, height check, generation count. | 1a design pick (worker), 1 adopt a candidate (person). Check that it does not resemble a known character or trademark, and does not share face, hair or equipment with your other characters. |
-| 2 | `convert`, write `fixes.json`, `fix`. | Shown with checkpoint 3. | 2 hand fixes (worker). |
+| 1 | Write `unit.json`. Design pass and size pass (below). | Design candidate sheet, size-pass candidates and their sheet, `ref_*.png`; measured height, target, height check, generation count. | 1a design pick (main conversation), 1 adopt a candidate (person). Check that it does not resemble a known character or trademark, and does not share face, hair or equipment with your other characters. |
+| 2 | `convert`, write `fixes.json`, `fix`. | Shown with checkpoint 3. | 2 hand fixes (main conversation). |
 | 3 | `parts --init`, mask and joints, extra drawings, swaps and variants, `assemble`, `build`, `verify`. | `<id>_zoom.png`, `<id>_preview.gif`, check results, newly drawn cells; also segment 2's `fixed_zoom.png` and the count and share of fixed cells. To fix cells yourself, edit `fixed_edit.png` and hand it back. | 3 final GIF (person). |
 
 A palette-swap unit has only segment 3 (`palette_map.json`, `palette-swap`, `verify`) and only checkpoint 3; show its GIF next to the base unit's.
@@ -487,7 +487,7 @@ dotomata checkpoint <unit> --record 3 --approve --note "<reason>"
 dotomata checkpoint <unit> --require 2                              # exit 1 unless 2 is approved
 ```
 
-- Every record needs a note. For checkpoints 1 and 3, the note is a short paraphrase of what the person said. For 1a and 2, it says what the worker looked at and why it decided, and includes anything the person said about it.
+- Every record needs a note. For checkpoints 1 and 3, the note is a short paraphrase of what the person said. For 1a and 2, describe what you reviewed, why you made the decision and any feedback from the person.
 - Checkpoint 1's decision and note are also written into that candidate's entry in `generation.json` (`adopted`, `reason`). Checkpoint 1 needs `--candidate` (or `--reference`), and the candidate must be recorded in `generation.json`.
 - `--record 2` and `--record 3` need the previous checkpoint approved.
 - An approval counts only while it is the latest decision for its number and was recorded after the previous number's latest approval. Redoing checkpoint 1 therefore voids checkpoints 2 and 3 until they are made again. The status's `approved` shows exactly this, and decides the next segment.
@@ -529,7 +529,7 @@ A sprite run takes at most one reference, and every run of a batch gets the same
 
 ### Codex plugin
 
-The [plugin entry point](../codex/workflow.md) uses the same commands and project files. After checking the batch, it gives Codex one prompt and its reference paths at a time. The prompt starts with `Image:` because the skill calls `image_gen` directly. Each record identifies the generator as `codex:image_gen` and leaves `codex_version`, `model` and `effort` null. The plugin cannot infer those values from the image.
+The [plugin entry point](../skills/references/codex.md) uses the same commands and project files. After checking the batch, it gives Codex one prompt and its reference paths at a time. The prompt starts with `Image:` because the skill calls `image_gen` directly. Each record identifies the generator as `codex:image_gen` and leaves `codex_version`, `model` and `effort` null. The plugin cannot infer those values from the image.
 
 For each call the plugin compares the PNG filenames in `$CODEX_HOME/generated_images/$CODEX_THREAD_ID/` before and after the call. It accepts a single new, readable PNG from that thread. A missing image, tool failure or duplicate counts as one attempt. Multiple new PNGs are ambiguous, so the plugin counts them all, rejects the result and stops the batch. Keep the terminal session open until the command has written the batch record and comparison sheet. The plugin never reads conversation logs.
 
@@ -583,10 +583,18 @@ The [Codex plugin](#codex-plugin) takes each new picture from the active thread.
 
 ## Following the workflow from any tool
 
-Both plugins follow the same checkpoints. The Codex plugin runs both skills in the current conversation and uses [native generation](#codex-plugin). In Claude Code, the `sprite` skill dispatches the `sprite-artist` agent once per segment, shows results, and records checkpoints 1a and 2 itself and checkpoints 1 and 3 from the person's answer. The agent never asks the person anything, never records a checkpoint and never commits. The `card-art` skill runs card art and backgrounds in the main conversation, without an agent.
+Both plugins load the same [sprite](../skills/sprite/SKILL.md) and [card-art](../skills/card-art/SKILL.md) skills. Choose the execution guide for the host running the skill.
 
-Any other tool follows the same segments and checkpoints: before checkpoints 1 and 3, give the person the paths of the files to look at and stop; then record their words with `checkpoint --record`.
+- [Claude Code](../skills/references/claude.md) dispatches the `sprite-artist` agent for each sprite segment or pass.
+- [Codex](../skills/references/codex.md) keeps [native generation](#codex-plugin) in the main thread. It automatically delegates segments 2 and 3 to separate subagents in sequence when supported. Otherwise it runs them locally.
+- Both hosts use the same [sprite artist instructions](../agents/sprite-artist.md). The main conversation handles card art, backgrounds and all checkpoint decisions. It decides 1a and 2 after inspecting the files and waits for the person's choice at 1 and 3.
 
+### Project setup and rules
+
+- Check `uv --version` and run from the game project root. If uv is missing, point to [uv](https://docs.astral.sh/uv/) and stop. In a plugin, use the host's `DOTOMATA` invocation for every `dotomata` command in the docs. If `dotomata.json` is missing, offer to run `dotomata init` and wait for agreement. Read `paths` and the applicable settings from that file.
+- Respect the requested candidate count and variants, even when examples show three. Stay within the batch size and cap. If refused, stop and ask. Never raise the cap or edit the count. Keep game, studio and artist names out of designs, prompts, notes and variants.
+- Show comparison sheets and file paths. Report generation counts, notes and errors even on a partial failure. Never retry automatically. Pass feedback as `--note` on an agreed redo.
+- Leave dotomata's code unchanged while making assets. Never overwrite candidates. Use `--force` only for agreed rebuilds. Commit only if asked, including source records, adopted images and outputs, excluding the preview folder.
 - Change sources only through commands (`generate`, `recheck`, `reduce`, `convert`, `checkpoint`, `fix --from-png`, `parts --init`, `build` for `art/dot_ref.png`, `art generate/dot-ref/adopt/bust/invalidate`, `bg generate/adopt/invalidate`). Edit by hand only the files people write: `unit.json`, `fixes.json`, `parts.json`, the mask and the added, swap and variant grids, `palette_map.json`, `recolor.json`, `background.json`.
 - Make outputs only with `build`, `palette-swap`, `art build` and `bg build`.
 - When done, `verify` and `selftest` pass.

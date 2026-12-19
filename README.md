@@ -54,6 +54,8 @@ $dotomata:card-art Draw a battle scene for backgrounds/forest_path.
 
 Both skills offer to initialize a new project. Codex generates one candidate at a time and shows a comparison sheet for your pick. For sprites, it also asks you to review the final GIF.
 
+When subagents are available, Codex automatically delegates pixel fixes to one subagent and animation to another. It reviews the fixes before starting animation. Image generation and approvals stay in your conversation. Without subagents, Codex completes the same steps directly.
+
 ## Install as a Claude Code plugin
 
 ```
