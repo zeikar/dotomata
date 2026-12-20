@@ -113,6 +113,24 @@ namespace Dotomata.Tests
         }
 
         [Test]
+        public void PlaybackComesFromTheTableOrTheOlderNames()
+        {
+            Import(Table.Replace(@"""name"":""blink"",", @"""name"":""blink"",""playback"":""hold"","), "test_sheet.png");
+            var motion = AssetDatabase.LoadAssetAtPath<DotomataMotion>(dir + "/test_sheet.png");
+            Assert.That(motion.GetClip("blink").playback, Is.EqualTo("hold"));
+            // No playback field (an older motion file): idle still loops.
+            Assert.That(motion.GetClip("idle").playback, Is.EqualTo("loop"));
+        }
+
+        [Test]
+        public void UnknownPlaybackIsRejected()
+        {
+            LogAssert.Expect(LogType.Error, new Regex("Invalid or duplicate action in '.*test_motion.json'"));
+            Import(Table.Replace(@"""name"":""blink"",", @"""name"":""blink"",""playback"":""bounce"","), "test_sheet.png");
+            Assert.That(AssetDatabase.LoadAssetAtPath<DotomataMotion>(dir + "/test_sheet.png"), Is.Null);
+        }
+
+        [Test]
         public void InvalidTableLogsAnImportError()
         {
             LogAssert.Expect(LogType.Error, new Regex("No idle action in '.*test_motion.json'"));

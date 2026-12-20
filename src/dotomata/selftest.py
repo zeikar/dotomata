@@ -506,6 +506,14 @@ def test_motion_rules(real_ctx: Context) -> None:
     expect_error(lambda: resolve(actions={**base["actions"], "attak": "tiny_attack"}),
                  "actions ['attak'] are not in the config's action_order")
     expect_error(lambda: resolve(actions={"idle": "tiny_down", "down": "tiny_down"}), "is for action 'down', not 'idle'")
+    # playback goes to the motion JSON: from the config, "once" for an unlisted action. A config older
+    # than the key writes none, so its committed motion JSON still verifies.
+    modes = {a.name: a.playback for a in resolve()}
+    expect(modes == {"idle": "loop", "attack": "once", "down": "hold"}, f"playback {modes}")
+    old = {k: v for k, v in ctx.project.items() if k != "playback"}
+    expect(all(a.playback is None for a in resolve(old)), "a config without playback writes no playback")
+    expect_error(lambda: resolve({**ctx.project, "playback": {"idle": "bounce"}}), "playback for 'idle' is 'bounce'")
+    expect_error(lambda: resolve({**ctx.project, "playback": ["loop"]}), "playback must be an object")
 
     # Every real template must resolve as the action it is for, and every rig
     # must have a template for each action it requires, so a bad edit to

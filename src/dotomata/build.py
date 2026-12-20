@@ -143,8 +143,10 @@ def render_outputs(ctx: Context, unit: Unit, art: Art | None = None,
             if a.action.name not in ctx.project["feet_exempt_actions"] and i not in a.action.airborne:
                 standing.append((a.action.name, i, a.foot_bottoms[i]))
         # The template names the kind of big action, so a consumer can pick a sound or effect by it.
-        motion_actions.append({"name": a.action.name, "template": a.action.template, "frame_ms": a.action.frame_ms,
-                               "strike_frame": a.action.strike_frame, "frames": frames_json})
+        playback = {"playback": a.action.playback} if a.action.playback else {}
+        motion_actions.append({"name": a.action.name, "template": a.action.template, **playback,
+                               "frame_ms": a.action.frame_ms, "strike_frame": a.action.strike_frame,
+                               "frames": frames_json})
 
     for a, action in zip(assembled, motion_actions):
         if a.action.overlay_part:
@@ -179,7 +181,9 @@ def render_outputs(ctx: Context, unit: Unit, art: Art | None = None,
 
     gif_frames, durations = [], []
     for a in assembled:
-        loops = a.action.name in ("idle", "walk", "run")
+        # A config without a playback table keeps the names that looped before it.
+        loops = (a.action.playback == "loop" if a.action.playback
+                 else a.action.name in ("idle", "walk", "run"))
         repeats = preview["gif_idle_loops"] if loops else 1
         hold = 0 if loops or a.action.name == "blink" else preview["gif_hold_last_ms"]
         for _ in range(repeats):

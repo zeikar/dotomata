@@ -55,7 +55,7 @@ The demo loops the selected action for inspection. In a game, `createPlayer` use
 
 - The positioned element is the anchor for the character's feet. Move the anchor to move the character. The optional fourth argument is a positive integer scale, defaulting to `motion.display_scale`. Pass one if your motion file has no `display_scale`.
 - The player clips the sheet to one cell, uses [pixelated scaling](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/image-rendering) and selects frames by elapsed time on [requestAnimationFrame](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame).
-- `player.play(name)` starts an action immediately. `idle`, `walk` and `run` loop. `down` and `guard` hold the last frame. Other actions play once and return to idle. Action names and strike timing are in the [motion JSON](../../docs/sprites.md#the-motion-json).
+- `player.play(name)` starts an action immediately. Each action plays as its `playback` in the [motion JSON](../../docs/sprites.md#the-motion-json) says: `loop`, `hold` the last frame, or `once` and return to idle. Older motion files without the field fall back to the names (`idle`, `walk`, `run` loop; `down`, `guard` hold). Action names and strike timing are in the motion JSON too.
 - For Penny or Lumi, call `player.play('walk')` or `player.play('run')` once when her pace changes and `player.play('idle')` when she stops. Both [cycles](../../docs/sprites.md#walking-and-running) play in place. Move the anchor separately.
 - Call `player.destroy()` when removing the character. It stops the animation and removes the sprite element.
 

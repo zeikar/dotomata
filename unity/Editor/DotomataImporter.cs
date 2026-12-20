@@ -15,7 +15,7 @@ namespace Dotomata.Editor
         const string Mask = "_mask.png";
         Table table;
 
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
 
         // JsonUtility maps the names in the exported motion JSON directly to these fields.
 #pragma warning disable CS0649
@@ -30,7 +30,7 @@ namespace Dotomata.Editor
         }
         [Serializable] class ActionData
         {
-            public string name;
+            public string name, playback;
             public int frame_ms, strike_frame;
             public Frame[] frames;
             public Overlay overlay;
@@ -123,6 +123,11 @@ namespace Dotomata.Editor
 
         static string OverlayName(ActionData action) => action.frames[0].name + "_overlay";
 
+        // Older motion files have no playback field; players then went by these names.
+        static string LegacyPlayback(string name) =>
+            name == "idle" || name == "walk" || name == "run" ? "loop"
+            : name == "down" || name == "guard" ? "hold" : "once";
+
         SpriteRect[] Slice(Table data, string path, bool isSheet, out string error)
         {
             error = null;
@@ -155,7 +160,9 @@ namespace Dotomata.Editor
             {
                 if (string.IsNullOrEmpty(action?.name) || !names.Add(action.name) || action.frame_ms <= 0 ||
                     action.frames == null || action.frames.Length == 0 ||
-                    action.strike_frame < -1 || action.strike_frame >= action.frames.Length)
+                    action.strike_frame < -1 || action.strike_frame >= action.frames.Length ||
+                    !(string.IsNullOrEmpty(action.playback) || action.playback == "loop" ||
+                      action.playback == "hold" || action.playback == "once"))
                 {
                     error = $"Invalid or duplicate action in '{path}'.";
                     return null;
@@ -211,6 +218,7 @@ namespace Dotomata.Editor
                 name = action.name,
                 frameMs = action.frame_ms,
                 strikeFrame = action.strike_frame,
+                playback = string.IsNullOrEmpty(action.playback) ? LegacyPlayback(action.name) : action.playback,
                 frames = action.frames.Select(f => byName[f.name]).ToArray()
             }).ToArray();
             foreach (var action in table.actions)

@@ -20,6 +20,7 @@
     {
       "name": "idle",
       "template": "silhouette_idle",
+      "playback": "loop",
       "frame_ms": 200,
       "strike_frame": -1,
       "frames": [
@@ -48,6 +49,7 @@
     {
       "name": "down",
       "template": "silhouette_down",
+      "playback": "hold",
       "frame_ms": 70,
       "strike_frame": -1,
       "frames": [

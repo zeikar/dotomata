@@ -28,6 +28,8 @@ class Action:
     strike_frame: int      # -1 when the action has no strike
     airborne: set[int]
     overlay_part: str | None = None
+    # loop, hold (stay on the last frame) or once (then back to idle); None when the config has no table
+    playback: str | None = None
 
 
 def motion_source(ctx: Context, unit: Unit) -> Unit:
@@ -96,7 +98,24 @@ def resolve_action(ctx: Context, name: str, tname: str, rig_name: str, ov: dict,
     if part is not None and (not isinstance(part, str) or part not in ctx.project["rigs"][rig_name]["parts"]
                              or len(frames) != 1 or "replace" in frames[0] or part not in frames[0].get("swap", {})):
         raise SpriteError(f"{what}: {name} overlay_part must name a rig part swapped in a single frame")
-    return Action(name, tname, frames, int(frame_ms), int(strike), air, part)
+    return Action(name, tname, frames, int(frame_ms), int(strike), air, part, playback_of(ctx, name, what))
+
+
+PLAYBACK_MODES = ("loop", "hold", "once")
+
+
+def playback_of(ctx: Context, name: str, what: str) -> str | None:
+    """How a player plays the action, from the config's `playback` (an action not listed plays once).
+    A config older than the key gives None: its motion JSON stays as committed, and players go by the names."""
+    table = ctx.project.get("playback")
+    if table is None:
+        return None
+    if not isinstance(table, dict):
+        raise SpriteError(f"{what}: the config's playback must be an object of action: mode")
+    mode = table.get(name, "once")
+    if mode not in PLAYBACK_MODES:
+        raise SpriteError(f"{what}: playback for '{name}' is {mode!r}; use one of {list(PLAYBACK_MODES)}")
+    return mode
 
 
 def _merge_frame(frame: dict, patch: dict, what: str) -> None:

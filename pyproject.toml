@@ -42,4 +42,5 @@ packages = ["src/dotomata"]
 
 [tool.hatch.build.targets.sdist]
 # Keep the playback files in the archive. The editable project and README images live on GitHub.
-exclude = ["docs/images", "examples/sprites", "examples/dotomata.json", "examples/README.md"]
+exclude = ["docs/images", "examples/sprites", "examples/dotomata.json", "examples/README.md",
+           "examples/*/*_preview.gif", "examples/*/*_zoom.png", "examples/*/*_report.json"]

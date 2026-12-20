@@ -334,7 +334,7 @@ In `parts.json`, add eight entries to `swaps` per cycle, for example `"legs@walk
 
 The templates swing the arms and lower the torso as the foot takes weight. On run frames 3 and 7, `root` lifts the whole figure by 4 art px. `airborne` only exempts those frames from the foot-row check. Inspect the hips and hand-held gear in `assemble` and adjust the unit's `overrides` if needed.
 
-Rebuild an existing unit with `dotomata build <unit> --force` and update the sheet, mask and motion JSON together. The sheet can grow wider and later rows move down. Both cycles play in place. To keep a planted foot still as the character moves, advance the anchor by the distance the boot travels backwards. For [Penny](../examples/penny/) and [Lumi](../examples/lumi/), advance 5 art px per frame when walking and 11 when running.
+Rebuild an existing unit with `dotomata build <unit> --force` and update the sheet, mask and motion JSON together. The sheet can grow wider and later rows move down. Both cycles play in place. To keep a planted foot still as the character moves, advance the anchor by the distance the boot travels backwards. For [Penny](../examples/penny/) and [Lumi](../examples/lumi/), advance 5 art px per frame when walking. A run's stride is uneven from frame to frame, so measure the planted boot in each run frame.
 
 ## The motion JSON
 
@@ -351,7 +351,7 @@ The [Unity package](../unity/README.md) and [web player](../examples/web/README.
   "foot": {"x": 52, "y": 92},
   "display_scale": 3,
   "actions": [
-    {"name": "idle", "template": "humanoid_idle", "frame_ms": 200, "strike_frame": -1,
+    {"name": "idle", "template": "humanoid_idle", "playback": "loop", "frame_ms": 200, "strike_frame": -1,
      "frames": [{"name": "botanist_idle_0", "x": 0, "y": 0}, ...]},
     ...
   ]
@@ -362,8 +362,8 @@ The [Unity package](../unity/README.md) and [web player](../examples/web/README.
 - `foot` identifies the same pixel in every cell. The example players anchor the unit at that pixel's bottom-left corner. In top-left coordinates this is `(foot.x, foot.y + 1)`. In bottom-left coordinates it is `(foot.x, cell.height - 1 - foot.y)`.
 - `strike_frame` is `-1` for actions without a strike. `template` names the template that made the action, so a consumer can choose a sound or effect by the kind of attack.
 - `display_scale` is the config's on-screen enlargement hint.
-- The web and Unity players loop `idle`, `walk` and `run`. They hold the last frame of `down` and `guard`. Every other action plays once and returns to idle.
-- During idle, the web demo occasionally shows `blink` in place of idle frame 0. During walking and running, the web and Unity players use the [eye overlay](#expression-overlays) when available.
+- `playback` says how to play the action: `loop`, `hold` (stop on the last frame) or `once` (play it, then go back to idle). It comes from the config's [`playback`](config.md#actions-and-frames). Motion files built without the config key (older projects) have none; the example players then loop `idle`, `walk` and `run`, hold `down` and `guard`, and play the rest once.
+- Show `blink` (a `once` action) now and then between two idle loops, in place of idle frame 0, which it matches except for the eyes: for example after a random 2 to 5 seconds of idle, then go back to idle. Played every loop it blinks far too often. During other `loop` actions (walking, running), the web and Unity players use the [eye overlay](#expression-overlays) when available.
 - Import the sheet with nearest-neighbour filtering and no compression so the pixels stay crisp.
 
 ### Expression overlays

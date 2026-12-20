@@ -43,7 +43,7 @@ public sealed class Slime : MonoBehaviour
 }
 ```
 
-`Play` starts the named action immediately. `idle`, `walk` and `run` loop. `down` and `guard` hold the last frame until the next call. Other actions, including `attack`, `hit` and optional `blink`, play once and return to idle. Use the names present in your JSON.
+`Play` starts the named action immediately. Each clip plays as the JSON's `playback` says (`clip.playback`): `loop`, `hold` the last frame until the next call, or `once` and return to idle. By default `idle`, `walk` and `run` loop, `down` and `guard` hold, and `attack`, `hit` and optional `blink` play once. Older JSON without the field falls back to those names. Use the names present in your JSON.
 
 For hit timing, read `player.motion.GetClip("attack")`. The strike starts at `strikeFrame * frameMs` milliseconds from the start of the action. A strike frame of `-1` means there is no strike.
 

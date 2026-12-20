@@ -17,6 +17,8 @@ namespace Dotomata
         public sealed class Clip
         {
             public string name;
+            // "loop", "hold" (stay on the last frame) or "once" (then back to idle).
+            public string playback;
             public int frameMs;
             public int strikeFrame;
             public Sprite[] frames;
