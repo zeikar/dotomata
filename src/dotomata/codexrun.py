@@ -350,58 +350,132 @@ def _exec_runs(ctx: Context, target: Target, prompts: list[str], references: lis
 
 def run_batch(ctx: Context, target: Target, prompts: list[str], run_variants: list[str | None],
               references: list[Path], ref_record: dict | None, extra_fields: dict | None = None) -> dict:
-    """Collects one result per prompt and writes the target's record after generation.
+    """Collects one result per prompt and writes the target's record.
     extra_fields are kind-specific record keys, placed before `error`.
     Returns {"runs": [...], "first": N, "last": M}."""
     for prompt in prompts:
         check_banned(ctx, target.label, prompt)
-    targets = reserve_candidates(target, len(prompts))
-    gen = ctx.project["generation"]
-    if ctx.native_images is not None:
-        runs = ctx.native_images(prompts, references)
-        metadata = {"generator": "codex:image_gen", "codex_version": None, "model": None, "effort": None}
-    else:
+    # Two batches of one owner would reserve the same candidate numbers and rewrite one record.
+    key = hashlib.sha256(str(target.record.resolve()).encode()).hexdigest()[:16]
+    with hold_lock(f"record-{key}", f"another batch for {target.label} is running; wait for it to finish"):
+        targets = reserve_candidates(target, len(prompts))
+        fields = (ctx, target, ref_record, extra_fields)
+        if ctx.native_images is not None:
+            return _native_batch(fields, prompts, run_variants, references, targets)
+        gen = ctx.project["generation"]
         version, runs = _exec_runs(ctx, target, prompts, references)
         metadata = {"codex_version": version, "model": gen["model"], "effort": gen["effort"]}
+        first, last = candidate_number(targets[0]), candidate_number(targets[len(runs) - 1])
+        # Read after every run has finished. Across processes this is best effort: it sees records
+        # that other processes finished writing before this point, not batches still running.
+        known = recorded_shas(ctx)
+        target.out_dir.mkdir(parents=True, exist_ok=True)
+        results = [_finish_run(fields, metadata, f"{first}-{last}", known, *args)
+                   for args in zip(runs, prompts, run_variants, targets)]
+        write_record(target, [r["entry"] for r in results])
+        return {"runs": results, "first": first, "last": last}
 
-    first, last = candidate_number(targets[0]), candidate_number(targets[len(runs) - 1])
-    results = []
-    target.out_dir.mkdir(parents=True, exist_ok=True)
-    # Read after every run has finished. Across processes this is best effort: it sees records
-    # that other processes finished writing before this point, not batches still running.
-    known = recorded_shas(ctx)
-    for run, prompt, variant, path in zip(runs, prompts, run_variants, targets):
-        image = run["image"]
-        digest = hashlib.sha256(image).hexdigest() if image is not None else None
-        refusal = None
-        if digest in known:
-            refusal = f"duplicate image: sha256 {digest} is already recorded in {known[digest]}"
-            image = None
-        entry = {
-            "candidate": None,
-            "date": datetime.date.today().isoformat(),
-            **metadata,
-            "batch": f"{first}-{last}",
-            "variant": variant,
-            "prompt": prompt,
-            "reference": ref_record,
-            "image_generation_calls": run["calls"],
-            "output_sha256": None,
-            **(extra_fields or {}),
-            "note": run.get("note"),
-            "error": "; ".join(e for e in (run["error"], refusal) if e) or None,
-        }
-        if image is not None:
-            with open(path, "xb") as f:  # "x": an existing candidate is never overwritten
-                f.write(image)
-            entry["candidate"] = path.name
-            entry["output_sha256"] = digest
-            known[entry["output_sha256"]] = f"this batch ({path.name})"
-        results.append({"entry": entry, "workdir": run.get("workdir"), "counted": run.get("counted"),
-                        "candidate": str(path) if entry["candidate"] else None})
 
-    write_record(target, [r["entry"] for r in results])
-    return {"runs": results, "first": first, "last": last}
+def hold_lock(name: str, busy: str):
+    """An exclusive lock file in the system temp folder, released when the returned file is closed
+    (or the process ends). Refuses at once with `busy` when another process holds it."""
+    f = open(Path(tempfile.gettempdir()) / f"dotomata-{name}.lock", "a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        raise SpriteError(busy) from None
+    return f
+
+
+def _entry(fields: tuple, metadata: dict, batch: str, prompt: str, variant: str | None,
+           calls: int, note: str | None, error: str | None) -> dict:
+    _, _, ref_record, extra_fields = fields
+    return {
+        "candidate": None,
+        "date": datetime.date.today().isoformat(),
+        **metadata,
+        "batch": batch,
+        "variant": variant,
+        "prompt": prompt,
+        "reference": ref_record,
+        "image_generation_calls": calls,
+        "output_sha256": None,
+        **(extra_fields or {}),
+        "note": note,
+        "error": error,
+    }
+
+
+def _finish_run(fields: tuple, metadata: dict, batch: str, known: dict[str, str],
+                run: dict, prompt: str, variant: str | None, path: Path) -> dict:
+    """The run's record entry; saves its picture as the candidate unless it is a duplicate."""
+    image = run["image"]
+    digest = hashlib.sha256(image).hexdigest() if image is not None else None
+    refusal = None
+    if digest in known:
+        refusal = f"duplicate image: sha256 {digest} is already recorded in {known[digest]}"
+        image = None
+    entry = _entry(fields, metadata, batch, prompt, variant, run["calls"], run.get("note"),
+                   "; ".join(e for e in (run["error"], refusal) if e) or None)
+    if image is not None:
+        with open(path, "xb") as f:  # "x": an existing candidate is never overwritten
+            f.write(image)
+        entry["candidate"] = path.name
+        entry["output_sha256"] = digest
+        known[digest] = f"this batch ({path.name})"
+    return {"entry": entry, "workdir": run.get("workdir"), "counted": run.get("counted"),
+            "candidate": str(path) if entry["candidate"] else None}
+
+
+def _native_batch(fields: tuple, prompts: list[str], run_variants: list[str | None],
+                  references: list[Path], targets: list[Path]) -> dict:
+    """Runs in this Codex conversation, one at a time. Before each request the record gets an
+    entry charging the run one call, replaced by the result once it is in, so a batch that is
+    interrupted or killed mid-call still counts at least one call for every request it showed."""
+    ctx, target = fields[0], fields[1]
+    version, runs = ctx.native_images(prompts, references, ctx.project["generation"]["timeout_seconds"])
+    metadata = {"generator": "codex:image_gen", "codex_version": version, "model": None, "effort": None}
+    first = candidate_number(targets[0])
+    results: list[dict] = []
+    saved: list[dict] = []  # this batch's entries as last written
+
+    def save(entries: list[dict]) -> None:
+        data = load_record(target)
+        for e in saved:
+            try:
+                data["generations"].remove(e)
+            except ValueError:
+                raise SpriteError(f"{target.record} changed while the batch was running; check its last entries") from None
+        data["generations"] += entries
+        target.record.parent.mkdir(parents=True, exist_ok=True)
+        _write_record_file(target.record, data)
+        saved[:] = json.loads(json_bytes(entries))
+
+    def relabel(batch: str) -> None:
+        for r in results:
+            r["entry"]["batch"] = batch
+
+    for prompt, variant, path in zip(prompts, run_variants, targets):
+        batch = f"{first}-{candidate_number(path)}"
+        relabel(batch)
+        save([r["entry"] for r in results]
+             + [_entry(fields, metadata, batch, prompt, variant, 1, None,
+                       "interrupted: the batch stopped before this run's result was recorded")])
+        run = next(runs, None)
+        if run is None:  # an earlier run ended the batch
+            relabel(f"{first}-{candidate_number(targets[len(results) - 1])}")
+            save([r["entry"] for r in results])
+            break
+        target.out_dir.mkdir(parents=True, exist_ok=True)
+        results.append(_finish_run(fields, metadata, batch, recorded_shas(ctx), run, prompt, variant, path))
+        save([r["entry"] for r in results])
+    return {"runs": results, "first": first, "last": candidate_number(targets[len(results) - 1])}
 
 
 def mark_invalid(target: Target, name: str, reason: str) -> dict:
