@@ -1,30 +1,134 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>dotomata · Sprite player</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 3'%3E%3Cpath fill='%23375ec6' d='M1 0h1v1h1v1H2v1H1V2H0V1h1z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dotomata · Sprite player</title>
+  <meta name="description" content="Play and inspect pixel art animations from dotomata. Try Dewdrop or preview your own sprite sheet and motion JSON locally in your browser.">
+  <link rel="icon" href="slime.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
 <main>
   <header>
-    <h1>dotomata <span>Sprite player</span></h1>
-    <button id="open">Open files</button>
+    <h1>
+      <img src="slime.svg" width="48" height="40" alt="">
+      <svg class="wordmark" role="img" aria-label="dotomata" viewBox="0 0 49 7" fill="currentColor">
+        <path d="M3 0h2v7H1V6H0V3h1V2h2v1H2v3h1z"/>
+        <path id="o" d="M7 2h3v1h1v3h-1v1H7V6H6V3h1zm1 1v3h1V3z"/>
+        <path id="t" d="M13 0h2v2h2v1h-2v3h2v1h-3V6h-1V3h-1V2h1z"/>
+        <use href="#o" x="12"/>
+        <path d="M24 2h6v1h1v4h-2V3h-1v4h-1V3h-1v4h-2z"/>
+        <path id="a" d="M33 2h3v1h1v4h-4V6h-1V5h1V4h2V3h-2zm1 3v1h1V5z"/>
+        <use href="#t" x="26"/>
+        <use href="#a" x="12"/>
+      </svg>
+      <span>Sprite player</span>
+    </h1>
+    <a href="https://github.com/zeikar/dotomata" class="github" target="_blank" rel="noopener" aria-label="dotomata on GitHub">
+      GitHub
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8"/></svg>
+    </a>
+    <button id="open" class="raised" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg>
+      Open files
+    </button>
     <input id="files" hidden type="file" multiple accept=".json,.png">
   </header>
-  <section>
+
+  <section id="player" aria-label="Sprite preview">
     <div id="stage">
-      <div id="anchor"></div>
-    </div>
-    <div class="controls">
-      <div>
-        <h2 id="unit">Loading…</h2>
-        <div id="details"></div>
+      <div id="anchor" hidden>
+        <canvas id="sprite" role="img"></canvas>
       </div>
-      <div id="actions" role="group" aria-label="Play an action"></div>
+      <div class="tools">
+        <button id="grid" aria-label="Checkerboard background" aria-pressed="false" title="Toggle checkerboard">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="2" y="2" width="16" height="16" rx="2"/>
+            <path class="solid" d="M2 2h8v8H2zm8 8h8v8h-8z"/>
+          </svg>
+        </button>
+        <button id="expand" aria-label="Enter fullscreen" title="Enter fullscreen" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path class="enter" d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/>
+            <path class="exit" d="M3 8h5V3m4 0v5h5m0 4h-5v5m-4 0v-5H3"/>
+          </svg>
+        </button>
+      </div>
     </div>
+    <div class="panel">
+      <div class="summary">
+        <div class="info">
+          <h2 id="unit">Loading…</h2>
+          <div id="details"></div>
+        </div>
+        <div id="actions" role="group" aria-label="Actions"></div>
+      </div>
+      <div class="timeline" hidden>
+        <div class="transport">
+          <button id="prev" aria-label="Previous frame" title="Previous frame (←)">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path class="solid" d="M3 3h3v14H3zm4 7 10-7v14z"/></svg>
+          </button>
+          <button id="play" class="raised" aria-label="Play" title="Play (Space)">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path class="solid play-icon" d="M5 2v16l13-8z"/>
+              <path class="solid pause-icon" d="M4 3h4v14H4zm8 0h4v14h-4z"/>
+            </svg>
+          </button>
+          <button id="next" aria-label="Next frame" title="Next frame (→)">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path class="solid" d="M17 3h-3v14h3zm-4 7L3 3v14z"/></svg>
+          </button>
+        </div>
+        <div id="counter" aria-label="Current frame"></div>
+        <div id="frames" role="group" aria-label="Inspect a frame"></div>
+        <div class="timing">
+          <span id="duration" title="Frame duration at 1×"></span>
+          <select id="speed" aria-label="Playback speed" title="Playback speed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div id="drop" hidden>Drop your motion JSON and sheet PNG</div>
   </section>
   <p id="error" role="alert"></p>
-  <p>To try your own sprite, select <code>_motion.json</code> and <code>_sheet.png</code> together. Both files stay in your browser.</p>
+  <footer>
+    <p>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 12v5h14v-5"/></svg>
+      <span>Drop <code>_motion.json</code> and <code>_sheet.png</code> together</span>
+    </p>
+    <button id="reset" hidden>Back to Dewdrop</button>
+    <p>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M6 8V6a4 4 0 0 1 8 0v2m-4 4v1"/></svg>
+      Files stay in your browser
+    </p>
+  </footer>
 </main>
-<script type="module" src="demo.js"></script>
+<template id="icons">
+  <svg class="idle" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M2 6h7a2 2 0 1 0-2-2M1 9h11a2 2 0 1 0-2-2M4 12h4a1.5 1.5 0 1 1-1.5 1.5" stroke-width="1.6"/>
+  </svg>
+  <svg class="blink" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M1 8q7-10 14 0-7 10-14 0z" stroke-width="1.5"/>
+    <circle class="solid" cx="8" cy="8" r="2.7"/>
+  </svg>
+  <svg class="attack" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M4.5 9.5 12 2h2v2l-7.5 7.5M3 8l5 5m-3-2-3 3" stroke-width="1.7"/>
+  </svg>
+  <svg class="hit" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="m1 9 4-2-2-5 5 3 3-4v5h4l-4 4 2 4-5-2-4 3 1-5z" stroke-width="1.5"/>
+  </svg>
+  <svg class="down" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M2 4c1-4 11-4 12 0v6l-3 1v3H5v-3l-3-1z" stroke-width="1.5"/>
+    <path class="solid" d="M4 6h3v3H4zm5 0h3v3H9z"/>
+  </svg>
+  <svg class="guard" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M2 3 8 1l6 2v4q0 5-6 8-6-3-6-8z" stroke-width="1.5"/>
+  </svg>
+</template>
+<script type="module" src="demo.js" data-sample="../dewdrop/dewdrop_motion.json"></script>
+</body>
 </html>

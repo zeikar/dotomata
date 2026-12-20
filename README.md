@@ -2,7 +2,7 @@
 
 **AI pixel art sprite generator for 2D games.** Turn a character description or concept art into an animated sprite sheet. dotomata (*dot + automata*) checks every frame and exports a transparent PNG and a motion JSON with frame positions and timing.
 
-[Codex plugin](#install-as-a-codex-plugin) · [Claude Code plugin](#install-as-a-claude-code-plugin) · [Python CLI](#use-the-standalone-cli) · [Unity and web](#play-a-sprite-in-unity-or-on-the-web)
+[Codex plugin](#install-as-a-codex-plugin) · [Claude Code plugin](#install-as-a-claude-code-plugin) · [Python CLI](#use-the-standalone-cli) · [Unity and web](#play-a-sprite-in-unity-or-on-the-web) · **[Live demo](https://zeikar.dev/dotomata/)**
 
 ![Animated pixel art sprites made with dotomata: two adventurers, a lynx and a tortoise, each idling and then attacking](https://raw.githubusercontent.com/zeikar/dotomata/main/docs/images/demo.gif)
 
@@ -148,13 +148,9 @@ https://github.com/zeikar/dotomata.git?path=/unity
 
 Copy the pair into `Assets/Dotomata/<id>/`. Select the sheet, choose **Assets → dotomata → Create Player** and press Play. The package slices the sheet and plays it on a `SpriteRenderer`.
 
-**[Web](https://github.com/zeikar/dotomata/tree/main/examples/web)** — From a checkout, run the following command and open [the local player](http://127.0.0.1:8000/web/).
+**[Web demo](https://zeikar.dev/dotomata/)** — Choose an action, then click a frame to pause on that pose. Drop your own pair onto the page or use **Open files**. Both files stay in your browser.
 
-```sh
-python3 -m http.server 8000 --bind 127.0.0.1 --directory examples
-```
-
-Click an action or use **Open files** to try your own pair. The [JavaScript module](https://github.com/zeikar/dotomata/blob/main/examples/web/dotomata.js) also works in your own page without a framework.
+See the [web example](https://github.com/zeikar/dotomata/tree/main/examples/web) to run it locally or embed the [JavaScript module](https://github.com/zeikar/dotomata/blob/main/examples/web/dotomata.js) in your own page without a framework.
 
 ## Docs
 

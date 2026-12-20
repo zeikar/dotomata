@@ -2,13 +2,19 @@
 
 ## Try the demo
 
-From the repository root, serve the examples directory.
+[Open the sprite player](https://zeikar.dev/dotomata/) and choose **Attack** to see [Dewdrop](../dewdrop/) lunge. Click the thumbnail with the gold diamond to freeze the strike frame. **Blink** and **Down** each have just one frame in this sample.
+
+- Press **Space** to pause or resume the preview. Use **←** and **→** to step through the selected action or pick a thumbnail. The speed menu ranges from 0.25× to 2×.
+- Switch to the checkerboard to inspect transparent edges. Use fullscreen for a closer look on supported browsers.
+- Drop a matching `_motion.json` and `_sheet.png` onto the page or select both with **Open files**. Both files stay in your browser. **Back to Dewdrop** restores the sample.
+
+To run the demo locally, serve the examples directory from the repository root.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory examples
 ```
 
-Open [the player](http://127.0.0.1:8000/web/). Click **Attack** to see [Dewdrop](../dewdrop/) lunge, or **Down** and then **Idle** to stand it back up. **Open files** takes a matching `_motion.json` and `_sheet.png` together. The browser reads your files locally. The demo uses JavaScript modules and fetches its starting sprite over HTTP.
+Open [the local player](http://127.0.0.1:8000/web/). The demo uses JavaScript modules and fetches its starting sprite over HTTP.
 
 ## Use it on your page
 
@@ -42,6 +48,8 @@ const player = await createPlayer(document.querySelector('#slime'), motion, shee
 ```
 
 ## Placement and playback
+
+The demo loops the selected action for inspection. In a game, `createPlayer` uses the following playback rules.
 
 - The positioned element is the anchor for the character's feet. Move the anchor to move the character. The optional fourth argument is a positive integer scale, defaulting to `motion.display_scale`.
 - The player clips the sheet to one cell, uses [pixelated scaling](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/image-rendering) and selects frames by elapsed time on [requestAnimationFrame](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame).

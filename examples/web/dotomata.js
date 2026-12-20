@@ -1,5 +1,5 @@
-// The positioned parent marks the point where the character stands.
-export async function createPlayer(anchor, motion, sheetUrl, scale = motion.display_scale) {
+/** @internal Shared with the demo for random access to individual frames. */
+export async function loadSheet(motion, sheetUrl, scale = 1) {
   const { cell, foot, sheet_size: size, actions } = motion;
   const positive = n => Number.isSafeInteger(n) && n > 0;
   const inside = (n, limit) => Number.isSafeInteger(n) && n >= 0 && n < limit;
@@ -26,7 +26,13 @@ export async function createPlayer(anchor, motion, sheetUrl, scale = motion.disp
     }
     clips.set(action.name, action);
   }
+  return { sheet, clips };
+}
 
+// The positioned parent marks the point where the character stands.
+export async function createPlayer(anchor, motion, sheetUrl, scale = motion.display_scale) {
+  const { sheet, clips } = await loadSheet(motion, sheetUrl, scale);
+  const { cell, foot, sheet_size: size } = motion;
   const view = document.createElement('div');
   Object.assign(view.style, {
     position: 'absolute', overflow: 'hidden',
