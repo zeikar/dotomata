@@ -1,6 +1,6 @@
 {
   "name": "dotomata",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Create animated pixel sprites, character cards and backgrounds with Codex image generation and dotomata's checked, reproducible builds.",
   "author": {
     "name": "zeikar"
