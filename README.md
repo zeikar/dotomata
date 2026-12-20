@@ -12,7 +12,7 @@
 
 - **Every build is checked.** A sheet is written only if the figure is the target height, its feet sit on the foot row in every standing frame, it stays within the palette cap, it has no semi-transparent pixels, nothing touches the cell border, and every required action has its exact frame count.
 - **Reproducible rebuilds.** Every output is rebuilt from committed sources (the generated image, the grid, the hand-fix list, the part data). Outputs carry no dates, paths or tool versions, and the dependencies are pinned, so the same sources give the same pixels. `dotomata verify` rebuilds everything and compares it with what is on disk.
-- **Provenance for every generated image.** Each run records its prompt, references, generator, generation count and the image's sha256. The image is read from the run's own Codex session, never from a file the model saved, and a duplicate of any recorded image is refused.
+- **Provenance for every generated image.** Each run records its prompt, references, Codex version, generation count and the image's sha256. The image is read from its own Codex session record, never from a file the model saved, and a duplicate of any recorded image is refused.
 - **Human checkpoints.** You pick the base pose and approve the final animation. Both plugins record each decision and its reason. The CLI enforces the order of approvals and a generation cap per character.
 - **Rigged motions, not generated frames.** The image model draws one standing pose. Parts (head, torso, arms, legs, weapon, shield...) are split on a shared rig, and motion templates move them by whole pixels, so every frame stays on the same grid and palette, and a new character reuses every animation.
 
@@ -33,7 +33,7 @@
 
 ## Install as a Codex plugin
 
-The plugin generates images directly in your local Codex conversation. It needs interactive terminal support and access to the session’s generated images. No separate API key is required.
+The plugin generates images directly in your local Codex conversation. It needs interactive terminal support and read access to the session's record under `$CODEX_HOME/sessions`, where it takes each picture from. No separate API key is required. The first command installs dotomata's pinned Python dependencies through uv, which Codex may ask you to approve.
 
 Run these commands in a terminal with a recent Codex CLI.
 

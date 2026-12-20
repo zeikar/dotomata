@@ -337,6 +337,7 @@ The [Unity package](../unity/README.md) and [web player](../examples/web/README.
 - `foot` identifies the same pixel in every cell. The example players anchor the unit at that pixel's bottom-left corner. In top-left coordinates this is `(foot.x, foot.y + 1)`. In bottom-left coordinates it is `(foot.x, cell.height - 1 - foot.y)`.
 - `strike_frame` is `-1` for actions without a strike. `template` names the template that made the action, so a consumer can choose a sound or effect by the kind of attack.
 - `display_scale` is the config's on-screen enlargement hint.
+- Playback follows the action name: `idle` loops; `down` and `guard` hold their last frame; every other action plays once and returns to idle. `blink` is one of those, played as described below.
 - `blink`, when present, is not a loop: play it now and then between two idle loops (in place of idle frame 0, which it matches except for the eyes), for example after a random 2 to 5 seconds of idle, then go back to idle. Played every loop it blinks far too often.
 - Import the sheet with nearest-neighbour filtering and no compression so the pixels stay crisp.
 
@@ -505,7 +506,7 @@ Sprites, card art and backgrounds share the same prompt checks, limits, duplicat
 ### One image per run
 
 - In the standalone CLI and Claude Code, the first prompt line is `generation.tool_instruction`: call the image tool exactly once, do not retry, do not save, copy or move an image file, do not call the tool again to fetch or show the picture, reply with one word. Without a stated count, runs generated more than asked. When told to save the picture, a run that failed to save it generated again. When not told to save, a run would sometimes call the tool once more to "hand over" its picture, and that second call draws a different picture from a throwaway prompt. So nothing is saved by the model; the tool reads the picture from the session record ([Provenance](#provenance)).
-- The Codex plugin runs a batch sequentially. The CLI and Claude Code run it in parallel, each run in its own temp folder outside the project. Candidate numbers are reserved before any run starts (a number on disk or named as a candidate in the record is skipped), so a run that gave no picture leaves a gap in its batch (`candidate_1`, `candidate_3`) that a later batch fills. Only the parent writes the record, after every run has finished; failed runs are recorded too, and counted as below.
+- The Codex plugin runs a batch sequentially. The CLI and Claude Code run it in parallel, each run in its own temp folder outside the project. Candidate numbers are reserved before any run starts (a number on disk or named as a candidate in the record is skipped), so a run that gave no picture leaves a gap in its batch (`candidate_1`, `candidate_3`) that a later batch fills. A second batch for the same owner (unit sprite, card art or background) while one is running is refused. In the CLI and Claude Code only the parent writes the record, after every run has finished; the Codex plugin records each run as it ends ([Codex plugin](#codex-plugin)). Failed runs are recorded too, and counted as below.
 - The i-th `--variant` is added to the i-th run as `For this candidate: ...`; more variants than runs is refused. `--note` goes to every run as `Changes from the previous candidate: ...`.
 - The sprite comparison sheet shows the candidates side by side at one height (`preview.batch_sheet_height`) with file name and height check. A run without an image is an empty panel with its error.
 
@@ -529,9 +530,11 @@ A sprite run takes at most one reference, and every run of a batch gets the same
 
 ### Codex plugin
 
-The [plugin entry point](../skills/references/codex.md) uses the same commands and project files. After checking the batch, it gives Codex one prompt and its reference paths at a time. The prompt starts with `Image:` because the skill calls `image_gen` directly. Each record identifies the generator as `codex:image_gen` and leaves `codex_version`, `model` and `effort` null. The plugin cannot infer those values from the image.
+The [plugin entry point](../skills/references/codex.md) uses the same commands and project files. After checking the batch, it gives Codex one prompt and its reference paths at a time. The prompt starts with `Image:` because the skill calls `image_gen` directly. Each record identifies the generator as `codex:image_gen`, takes `codex_version` from the thread's `session_meta`, and leaves `model` and `effort` null. The image model is not in the session record.
 
-For each call the plugin compares the PNG filenames in `$CODEX_HOME/generated_images/$CODEX_THREAD_ID/` before and after the call. It accepts a single new, readable PNG from that thread. A missing image, tool failure or duplicate counts as one attempt. Multiple new PNGs are ambiguous, so the plugin counts them all, rejects the result and stops the batch. Keep the terminal session open until the command has written the batch record and comparison sheet. The plugin never reads conversation logs.
+For each call the plugin reads the image generations that the thread's session record (`$CODEX_HOME/sessions/.../rollout-*<CODEX_THREAD_ID>.jsonl`) gained during the call, the same records the `codex exec` path reads ([Provenance](#provenance)); it reads nothing else from the conversation. It accepts a single completed generation whose `result` is a PNG, whose `revisedPrompt` is the run's prompt and whose `inputImages` are exactly the requested references, in order and unchanged. The picture comes from that record, never from `generated_images` or any file the model saved. A missing image, tool failure, another prompt, wrong references, no reply within `generation.timeout_seconds` or a duplicate counts as one attempt. Multiple new generations are ambiguous, so the plugin counts them all, rejects the result and stops the batch; a timeout stops it too.
+
+Before each request the record gets an entry charging that run one call (`error`: interrupted), which the result replaces when it comes in, so a batch cut off by an ended turn or a killed terminal still counts at least one call for every request it showed. The command refuses to start without an interactive terminal, before showing any request. Only one generating command runs per thread at a time (a lock file in the system temp folder); a second is refused.
 
 ### The codex run
 
@@ -550,7 +553,7 @@ The execution and session log details below apply to the standalone CLI and Clau
 
 ### Provenance
 
-The [Codex plugin](#codex-plugin) takes each new picture from the active thread. Each `codex exec` run takes its picture from its own thread. When models were told to save into a working folder, one run of a parallel batch could not find its file and copied the picture of another run running at the same time. So:
+The [Codex plugin](#codex-plugin) takes each picture from the active thread's session record. Each `codex exec` run takes its picture from its own thread. When models were told to save into a working folder, one run of a parallel batch could not find its file and copied the picture of another run running at the same time. So:
 
 - The picture is the first generation in the session record (in the order generation ids first appear) whose `status` is `completed` and whose base64 `result` starts with the PNG signature. Extra pictures from a run that broke the one-call rule are not used (`note`: the run generated more than once); they still count.
 - A `result` that is not valid base64 or not a PNG is skipped and counted in the `note`.
@@ -578,7 +581,7 @@ The [Codex plugin](#codex-plugin) takes each new picture from the active thread.
 | `selftest_refadopt.py` | Adopting a reduced reference: refusals, records, `convert` and `verify --convert`. |
 | `selftest_rigs.py` | Beast, flyer and bow with the real rigs and templates: draw order, breathing and wing beat, strike frames, the air point, height. |
 | `selftest_art.py` | Card art and backgrounds: prompts, `dot_ref.png`, `--from-art`, separate counts and caps, adoption and bust refusals, build and `verify`, placeholders, recolour, cover-fit. |
-| `selftest_native.py` | Codex plugin requests, references, candidate selection from the current thread, height checks, duplicates, failures and caps. |
+| `selftest_native.py` | Codex plugin requests against a fake session record: pictures only from the thread's own record (not another thread's, not a file the model saved), reference checks, the record written run by run and kept when the command is killed, the thread lock, the reply timeout, escaped control characters, height checks, duplicates, failures and caps. |
 | `selftest_provenance.py` | Which picture a run gets, the cause of a refused call, and `invalidate`. |
 
 ## Following the workflow from any tool
