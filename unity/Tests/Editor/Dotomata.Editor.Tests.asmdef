@@ -1,6 +1,9 @@
 {
   "name": "Dotomata.Editor.Tests",
-  "references": ["Dotomata.Runtime"],
+  "references": ["Dotomata.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
   "includePlatforms": ["Editor"],
-  "optionalUnityReferences": ["TestAssemblies"]
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
 }

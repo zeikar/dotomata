@@ -20,7 +20,9 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 let clip, index, request, start, draw, resize, blink, nextBlink;
 let running = false;
-new ResizeObserver(() => resize?.()).observe(stage);
+// Body and main too: the stage moves when either recenters, and resize snaps it to device pixels.
+const resizer = new ResizeObserver(() => resize?.());
+for (const element of [stage, document.querySelector('main'), document.body]) resizer.observe(element);
 
 // Measure all poses once. A fixed scale and foot point keep a lunge from
 // moving the camera, even when most of the sheet is transparent padding.
@@ -90,6 +92,8 @@ function tick(now) {
 function setPlaying(value) {
   cancelAnimationFrame(request);
   running = value && clip.frames.length > 1;
+  // Announce the frame when stepping, not on every frame during playback.
+  counter.ariaLive = running ? 'off' : 'polite';
   play.classList.toggle('playing', running);
   play.ariaLabel = running ? 'Pause' : 'Play';
   play.title = play.ariaLabel + ' (Space)';
@@ -142,7 +146,14 @@ function show(motion, { sheet, clips }, sample) {
     const fit = Math.min(target, h * .7 / Math.max(1, ground - top),
       h * .15 / Math.max(1, bottom - ground),
       stage.clientWidth * .46 / Math.max(foot.x - left, right - foot.x));
-    const scale = fit < 1 ? fit : Math.floor(fit);
+    // Whole device pixels per art pixel keep every pixel the same width at any devicePixelRatio.
+    const device = fit * devicePixelRatio;
+    const scale = (device < 1 ? device : Math.floor(device)) / devicePixelRatio;
+    // The feet sit on a device pixel too, or rows and columns still come out uneven.
+    const box = stage.getBoundingClientRect();
+    const snap = v => Math.round(v * devicePixelRatio) / devicePixelRatio;
+    anchor.style.left = snap(box.left + box.width * .5) - box.left + 'px';
+    anchor.style.top = snap(box.top + h * .83) - box.top + 'px';
     anchor.style.width = pose.width * scale + 'px';
     anchor.style.height = pose.height * scale + 'px';
     sprite.style.left = (left - foot.x) * scale + 'px';

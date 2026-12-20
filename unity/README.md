@@ -43,7 +43,7 @@ public sealed class Slime : MonoBehaviour
 }
 ```
 
-`Play` starts the named action immediately. `idle` loops. `down` and `guard` hold the last frame until the next call. Other actions, including `attack`, `hit` and optional `blink`, return to idle. Use the names present in your JSON.
+`Play` starts the named action immediately. `idle` loops. `down` and `guard` hold the last frame until the next call. Other actions, including `attack`, `hit` and optional `blink`, play once and return to idle. Use the names present in your JSON.
 
 For hit timing, read `player.motion.GetClip("attack")`. The strike starts at `strikeFrame * frameMs` milliseconds from the start of the action. A strike frame of `-1` means there is no strike.
 
@@ -70,4 +70,4 @@ Both samples play `blink` for 120 ms and then restart `idle`.
 
 ## Rebuild
 
-Replace the PNG and JSON in place and keep Unity's `.meta` files. The importer tracks the JSON and keeps frame references stable by filename and frame name. The player uses the table's frame order even if the rows move. It slices equally sized cells with a pivot at the [foot point](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md#the-motion-json), 100 pixels per unit, point filtering, no mipmaps and no compression by default.
+Replace the PNG and JSON in place and keep Unity's `.meta` files. The importer tracks the JSON and keeps frame references stable by filename and frame name. The player uses the table's frame order even if the rows move. It slices equally sized cells with a pivot at the [foot point](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md#the-motion-json). Every import also sets 100 pixels per unit, point filtering, clamped wrapping, no mipmaps, no compression and full-rect sprite meshes, so changes to those settings in the Inspector are overwritten on the next import.

@@ -1,9 +1,9 @@
 /** @internal Shared with the demo for random access to individual frames. */
-export async function loadSheet(motion, sheetUrl, scale = 1) {
+export async function loadSheet(motion, sheetUrl) {
   const { cell, foot, sheet_size: size, actions } = motion;
   const positive = n => Number.isSafeInteger(n) && n > 0;
   const inside = (n, limit) => Number.isSafeInteger(n) && n >= 0 && n < limit;
-  if (!positive(scale) || !positive(cell?.width) || !positive(cell.height) ||
+  if (!positive(cell?.width) || !positive(cell.height) ||
       !inside(foot?.x, cell.width) || !inside(foot?.y, cell.height) ||
       !Array.isArray(actions) || !actions.some(a => a?.name === 'idle')) {
     throw new Error('Expected a dotomata motion file with a cell, foot and idle action.');
@@ -31,7 +31,10 @@ export async function loadSheet(motion, sheetUrl, scale = 1) {
 
 // The positioned parent marks the point where the character stands.
 export async function createPlayer(anchor, motion, sheetUrl, scale = motion.display_scale) {
-  const { sheet, clips } = await loadSheet(motion, sheetUrl, scale);
+  if (!Number.isSafeInteger(scale) || scale <= 0) {
+    throw new Error('Expected a positive integer scale. Pass one or set display_scale in the motion file.');
+  }
+  const { sheet, clips } = await loadSheet(motion, sheetUrl);
   const { cell, foot, sheet_size: size } = motion;
   const view = document.createElement('div');
   Object.assign(view.style, {

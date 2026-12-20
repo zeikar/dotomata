@@ -61,7 +61,7 @@ button, select {
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-button:hover { background: #eaf0fc; }
+@media (hover: hover) { button:hover { background: #eaf0fc; } }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid #3859e4; outline-offset: 3px; }
 .raised, #actions button, .tools button {
@@ -70,10 +70,11 @@ button:disabled { opacity: .5; cursor: default; }
   background: white;
   box-shadow: 0 3px var(--ink);
 }
-:is(.raised, #actions button, .tools button):hover { background-color: #f1f5ff; }
+/* No id inside the shared hover, so .tools button[aria-pressed] still wins. */
+@media (hover: hover) { .raised:hover, .tools button:hover, #actions button:hover { background-color: #f1f5ff; } }
 :is(.raised, #actions button, .tools button):active { transform: translateY(2px); box-shadow: 0 1px var(--ink); }
 #open { background-color: #ffce52; padding: 0 18px; font-weight: 720; }
-#open:hover { background-color: #ffdc7d; }
+@media (hover: hover) { #open:hover { background-color: #ffdc7d; } }
 #open svg { width: 22px; height: 22px; }
 #player {
   position: relative;
@@ -92,7 +93,7 @@ button:disabled { opacity: .5; cursor: default; }
 #stage.grid {
   background: repeating-conic-gradient(#edf0f6 0 25%, #fff 0 50%) center / 36px 36px;
 }
-#anchor { position: absolute; left: 50%; top: 83%; }
+#anchor { position: absolute; }
 #anchor::before {
   content: "";
   position: absolute;
@@ -127,7 +128,7 @@ h2::first-letter { text-transform: uppercase; }
 #actions { flex-wrap: wrap; gap: 12px; justify-content: flex-end; padding-bottom: 3px; }
 #actions button { padding: 0 clamp(8px, 5vw - 39px, 22px); text-transform: capitalize; }
 #actions button[aria-pressed="true"], #play { background-color: var(--blue); color: white; }
-#actions button[aria-pressed="true"]:hover, #play:hover { background-color: #2951c3; }
+@media (hover: hover) { #actions button[aria-pressed="true"]:hover, #play:hover { background-color: #2951c3; } }
 #actions svg { width: 22px; height: 22px; }
 .timeline { border-top: 1px solid var(--line); padding: 20px 0 22px; }
 .transport { gap: 5px; }
@@ -144,7 +145,7 @@ h2::first-letter { text-transform: uppercase; }
   padding: 6px;
   flex: none;
 }
-#frames button:hover { border-color: #a6b6d3; }
+@media (hover: hover) { #frames button:hover { border-color: #a6b6d3; } }
 #frames button[aria-current] { background-color: #e7edff; border-color: var(--blue); }
 #frames .strike { position: relative; }
 .strike::after {

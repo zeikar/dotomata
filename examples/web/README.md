@@ -52,9 +52,9 @@ const player = await createPlayer(document.querySelector('#unit'), motion, sheet
 
 The demo loops the selected action for inspection. In a game, `createPlayer` uses the following playback rules.
 
-- The positioned element is the anchor for the character's feet. Move the anchor to move the character. The optional fourth argument is a positive integer scale, defaulting to `motion.display_scale`.
+- The positioned element is the anchor for the character's feet. Move the anchor to move the character. The optional fourth argument is a positive integer scale, defaulting to `motion.display_scale`. Pass one if your motion file has no `display_scale`.
 - The player clips the sheet to one cell, uses [pixelated scaling](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/image-rendering) and selects frames by elapsed time on [requestAnimationFrame](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame).
-- `player.play(name)` starts an action immediately. `idle` loops. `down` and `guard` hold the last frame. Other actions return to idle. Action names and strike timing are in the [motion JSON](../../docs/sprites.md#the-motion-json).
+- `player.play(name)` starts an action immediately. `idle` loops. `down` and `guard` hold the last frame. Other actions play once and return to idle. Action names and strike timing are in the [motion JSON](../../docs/sprites.md#the-motion-json).
 - Call `player.destroy()` when removing the character. It stops the animation and removes the sprite element.
 
 ## Blink during idle in a game

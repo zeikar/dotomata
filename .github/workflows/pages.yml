@@ -36,8 +36,9 @@ jobs:
             cp "examples/$sample/$sample"_{motion.json,sheet.png} "_site/$sample/"
           done
           cp examples/web/{demo.js,dotomata.js,style.css,slime.svg,meadow.webp} _site/
-          # The player is published one level above its location in examples/.
-          sed 's|\.\./|./|g' examples/web/index.html > _site/index.html
+          # The player is published one level above its location in examples/,
+          # so only the sample paths move.
+          sed -E 's#\.\./(dewdrop|penny)/#./\1/#g' examples/web/index.html > _site/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
