@@ -1,0 +1,131 @@
+{
+  "unit": "dewdrop",
+  "kind": "slime",
+  "sheet": "dewdrop_sheet.png",
+  "mask": "dewdrop_mask.png",
+  "sheet_size": {
+    "width": 768,
+    "height": 480
+  },
+  "cell": {
+    "width": 128,
+    "height": 96
+  },
+  "foot": {
+    "x": 60,
+    "y": 92
+  },
+  "display_scale": 3,
+  "actions": [
+    {
+      "name": "idle",
+      "template": "slime_idle",
+      "frame_ms": 200,
+      "strike_frame": -1,
+      "frames": [
+        {
+          "name": "dewdrop_idle_0",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "name": "dewdrop_idle_1",
+          "x": 128,
+          "y": 0
+        },
+        {
+          "name": "dewdrop_idle_2",
+          "x": 256,
+          "y": 0
+        },
+        {
+          "name": "dewdrop_idle_3",
+          "x": 384,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "blink",
+      "template": "slime_blink",
+      "frame_ms": 120,
+      "strike_frame": -1,
+      "frames": [
+        {
+          "name": "dewdrop_blink_0",
+          "x": 0,
+          "y": 96
+        }
+      ]
+    },
+    {
+      "name": "attack",
+      "template": "slime_attack",
+      "frame_ms": 70,
+      "strike_frame": 2,
+      "frames": [
+        {
+          "name": "dewdrop_attack_0",
+          "x": 0,
+          "y": 192
+        },
+        {
+          "name": "dewdrop_attack_1",
+          "x": 128,
+          "y": 192
+        },
+        {
+          "name": "dewdrop_attack_2",
+          "x": 256,
+          "y": 192
+        },
+        {
+          "name": "dewdrop_attack_3",
+          "x": 384,
+          "y": 192
+        },
+        {
+          "name": "dewdrop_attack_4",
+          "x": 512,
+          "y": 192
+        },
+        {
+          "name": "dewdrop_attack_5",
+          "x": 640,
+          "y": 192
+        }
+      ]
+    },
+    {
+      "name": "hit",
+      "template": "slime_hit",
+      "frame_ms": 70,
+      "strike_frame": -1,
+      "frames": [
+        {
+          "name": "dewdrop_hit_0",
+          "x": 0,
+          "y": 288
+        },
+        {
+          "name": "dewdrop_hit_1",
+          "x": 128,
+          "y": 288
+        }
+      ]
+    },
+    {
+      "name": "down",
+      "template": "slime_down",
+      "frame_ms": 70,
+      "strike_frame": -1,
+      "frames": [
+        {
+          "name": "dewdrop_down_0",
+          "x": 0,
+          "y": 384
+        }
+      ]
+    }
+  ]
+}

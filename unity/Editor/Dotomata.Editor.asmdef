@@ -1,0 +1,6 @@
+{
+  "name": "Dotomata.Editor",
+  "rootNamespace": "Dotomata.Editor",
+  "includePlatforms": ["Editor"],
+  "references": ["Dotomata.Runtime", "Unity.2D.Sprite.Editor"]
+}

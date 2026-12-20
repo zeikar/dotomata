@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dotomata · Sprite player</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 3'%3E%3Cpath fill='%23375ec6' d='M1 0h1v1h1v1H2v1H1V2H0V1h1z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<main>
+  <header>
+    <h1>dotomata <span>Sprite player</span></h1>
+    <button id="open">Open files</button>
+    <input id="files" hidden type="file" multiple accept=".json,.png">
+  </header>
+  <section>
+    <div id="stage">
+      <div id="anchor"></div>
+    </div>
+    <div class="controls">
+      <div>
+        <h2 id="unit">Loading…</h2>
+        <div id="details"></div>
+      </div>
+      <div id="actions" role="group" aria-label="Play an action"></div>
+    </div>
+  </section>
+  <p id="error" role="alert"></p>
+  <p>To try your own sprite, select <code>_motion.json</code> and <code>_sheet.png</code> together. Both files stay in your browser.</p>
+</main>
+<script type="module" src="demo.js"></script>
+</html>

@@ -313,7 +313,7 @@ What each default template moves (`offsets` per layer). Where two overlapping la
 
 ## The motion JSON
 
-`<id>_motion.json` is everything an engine needs to cut and play the sheet:
+The [Unity package](../unity/README.md) and [web player](../examples/web/README.md) show how to load `<id>_sheet.png` with `<id>_motion.json`. The JSON gives the frame positions and timing.
 
 ```json
 {
@@ -334,7 +334,7 @@ What each default template moves (`offsets` per layer). Where two overlapping la
 ```
 
 - Coordinates have a top-left origin, y down. `x`, `y` are the top-left corner of a frame's cell in the sheet. Every cell of a unit has the same size. For an engine with a bottom-left origin: `y_bottom = sheet_size.height - y - cell.height`.
-- `foot` is the foot point inside the cell, the same in every frame: place the unit by it.
+- `foot` identifies the same pixel in every cell. The example players anchor the unit at that pixel's bottom-left corner. In top-left coordinates this is `(foot.x, foot.y + 1)`. In bottom-left coordinates it is `(foot.x, cell.height - 1 - foot.y)`.
 - `strike_frame` is `-1` for actions without a strike. `template` names the template that made the action, so a consumer can choose a sound or effect by the kind of attack.
 - `display_scale` is the config's on-screen enlargement hint.
 - `blink`, when present, is not a loop: play it now and then between two idle loops (in place of idle frame 0, which it matches except for the eyes), for example after a random 2 to 5 seconds of idle, then go back to idle. Played every loop it blinks far too often.

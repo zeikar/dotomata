@@ -1,0 +1,77 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  color: #192c43;
+  background: #f5f5ed;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+main { width: min(920px, 92vw); padding: 32px 0; }
+header, .controls, #actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+header, .controls { justify-content: space-between; gap: 16px; }
+header { margin-bottom: 18px; }
+h1, h2 { margin: 0; letter-spacing: -.045em; }
+h1 { font: bold 24px monospace; letter-spacing: -.07em; }
+h1::before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  background: #375ec6;
+  clip-path: polygon(0 33%,33% 33%,33% 0,66% 0,66% 33%,100% 33%,100% 66%,66% 66%,66% 100%,33% 100%,33% 66%,0 66%);
+}
+h1 span { margin-left: 12px; font: 500 16px system-ui; letter-spacing: 0; color: #53647a; }
+section { border: 2px solid; border-radius: 14px; overflow: hidden; background: white; box-shadow: 0 4px #192c43; }
+#stage {
+  position: relative;
+  height: clamp(260px, 43vw, 400px);
+  overflow: hidden;
+  background: #b2e5fa url(meadow.svg) center / cover;
+}
+#anchor { position: absolute; left: 50%; top: 75%; pointer-events: none; }
+#anchor::before {
+  content: "";
+  position: absolute;
+  width: 17px;
+  height: 2px;
+  left: -8px;
+  top: -1px;
+  background: #26474e40;
+  clip-path: polygon(0 0, 100% 0, 100% 50%, 88% 50%, 88% 100%, 12% 100%, 12% 50%, 0 50%);
+}
+.controls { padding: 22px 26px; border-top: 2px solid; }
+h2 { font-size: 22px; line-height: 1.3; overflow-wrap: anywhere; }
+#details, p { font-size: 14px; color: #526073; }
+p { margin: 22px 0 0; }
+#error { color: #a12b18; }
+#error:empty { display: none; }
+code { font-size: 13px; color: #192c43; }
+button {
+  padding: 10px 16px;
+  color: inherit;
+  font: 650 15px system-ui;
+  background: white;
+  border: 2px solid #192c43;
+  border-radius: 8px;
+  box-shadow: 0 3px #192c43;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+#open { background: #375ec6; color: white; }
+#actions button { text-transform: capitalize; }
+button:hover { background: #ffdc69; }
+#open:hover { background: #27499f; }
+button:active { transform: translateY(3px); box-shadow: none; }
+button:focus-visible { outline: 3px solid #3575e4; outline-offset: 4px; }
+@media (max-width: 640px) {
+  h1 span { display: none; }
+  .controls { padding: 16px; }
+  button { padding: 9px 12px; }
+}
+@media (max-width: 480px) {
+  #actions { gap: 6px; width: 100%; }
+  #actions button { flex: auto; padding: 10px 5px; font-size: 14px; }
+}

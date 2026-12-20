@@ -1,0 +1,6 @@
+{
+  "name": "Dotomata.Editor.Tests",
+  "references": ["Dotomata.Runtime"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}
