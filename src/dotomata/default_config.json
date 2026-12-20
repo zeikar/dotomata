@@ -28,6 +28,7 @@
   "strike_actions": ["attack"],
   "max_windup_frames": 2,
   "feet_exempt_actions": ["down"],
+  "playback": {"idle": "loop", "walk": "loop", "run": "loop", "guard": "hold", "down": "hold"},
   "palette": {
     "max_colors": 24,
     "kmeans_k": 26,

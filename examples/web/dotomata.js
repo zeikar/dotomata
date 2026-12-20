@@ -17,13 +17,18 @@ export async function loadSheet(motion, sheetUrl) {
     throw new Error('The PNG dimensions do not match the motion file.');
   }
   const clips = new Map();
+  const playback = new Map();
   const frames = new Map();
+  // Older motion files have no playback field; players then went by these names.
+  const legacy = name => name === 'idle' || name === 'walk' || name === 'run' ? 'loop'
+    : name === 'down' || name === 'guard' ? 'hold' : 'once';
   const hasOverlays = actions.some(a => a?.overlay != null);
   for (const action of actions) {
     if (typeof action?.name !== 'string' || !action.name || clips.has(action.name) || !positive(action.frame_ms) ||
         !Array.isArray(action.frames) || !action.frames.length ||
         !action.frames.every(f => inside(f?.x, size.width - cell.width + 1) &&
-                                  inside(f?.y, size.height - cell.height + 1))) {
+                                  inside(f?.y, size.height - cell.height + 1)) ||
+        !['loop', 'hold', 'once', undefined].includes(action.playback)) {
       throw new Error('Missing, duplicate or invalid action in the motion file.');
     }
     if (hasOverlays) {
@@ -35,6 +40,7 @@ export async function loadSheet(motion, sheetUrl) {
       }
     }
     clips.set(action.name, action);
+    playback.set(action.name, action.playback ?? legacy(action.name));
   }
   const overlays = new Map();
   for (const action of actions) {
@@ -64,7 +70,8 @@ export async function loadSheet(motion, sheetUrl) {
   // Both players use the motion clock. A blink can span two or more different leg poses.
   function movementBlink(clip) {
     const eyes = overlays.get('blink');
-    if (!eyes || (clip.name !== 'walk' && clip.name !== 'run')) return null;
+    // Idle blinks with its own frame; other looping actions (walk, run) get the eyes laid over them.
+    if (!eyes || playback.get(clip.name) !== 'loop' || clip.name === 'idle') return null;
     const duration = clips.get('blink').frame_ms;
     let next;
     function reset(now) { next = now + 2000 + Math.random() * 3000; }
@@ -74,7 +81,7 @@ export async function loadSheet(motion, sheetUrl) {
     }
     return { image: eyes.image, reset, at };
   }
-  return { sheet, clips, movementBlink };
+  return { sheet, clips, playback, movementBlink };
 }
 
 // The positioned parent marks the point where the character stands.
@@ -82,7 +89,7 @@ export async function createPlayer(anchor, motion, sheetUrl, scale = motion.disp
   if (!Number.isSafeInteger(scale) || scale <= 0) {
     throw new Error('Expected a positive integer scale. Pass one or set display_scale in the motion file.');
   }
-  const { sheet, clips, movementBlink } = await loadSheet(motion, sheetUrl);
+  const { sheet, clips, playback, movementBlink } = await loadSheet(motion, sheetUrl);
   const { cell, foot, sheet_size: size } = motion;
   const view = document.createElement('div');
   Object.assign(view.style, {
@@ -108,9 +115,8 @@ export async function createPlayer(anchor, motion, sheetUrl, scale = motion.disp
     blink = movementBlink(clip);
     if (blink) {
       const { image } = blink;
-      image.hidden = true;
       Object.assign(image.style, {
-        position: 'absolute', imageRendering: 'pixelated',
+        display: 'none', position: 'absolute', imageRendering: 'pixelated',
         width: image.width * scale + 'px', height: image.height * scale + 'px',
       });
       view.append(image);
@@ -120,8 +126,9 @@ export async function createPlayer(anchor, motion, sheetUrl, scale = motion.disp
     function tick(now) {
       // Use elapsed time so a slow display skips frames without stretching the motion.
       let index = Math.floor(Math.max(0, now - start) / clip.frame_ms);
-      if (name === 'idle' || name === 'walk' || name === 'run') index %= count;
-      else if (index >= count && name !== 'down' && name !== 'guard') return play('idle');
+      const mode = playback.get(name);
+      if (mode === 'loop') index %= count;
+      else if (index >= count && mode === 'once') return play('idle');
 
       const frame = clip.frames[Math.min(index, count - 1)];
       if (frame !== last) {
@@ -130,7 +137,8 @@ export async function createPlayer(anchor, motion, sheetUrl, scale = motion.disp
       }
       const position = blink?.at(frame, now);
       if (position !== lastPosition) {
-        blink.image.hidden = !position;
+        // An inline style, so a page's CSS reset cannot show the closed eyes all the time.
+        blink.image.style.display = position ? 'block' : 'none';
         if (position) {
           blink.image.style.left = position.x * scale + 'px';
           blink.image.style.top = position.y * scale + 'px';

@@ -20,6 +20,7 @@
     {
       "name": "idle",
       "template": "humanoid_idle",
+      "playback": "loop",
       "frame_ms": 200,
       "strike_frame": -1,
       "frames": [
@@ -48,6 +49,7 @@
     {
       "name": "blink",
       "template": "humanoid_blink",
+      "playback": "once",
       "frame_ms": 120,
       "strike_frame": -1,
       "frames": [
@@ -169,6 +171,7 @@
     {
       "name": "walk",
       "template": "humanoid_walk",
+      "playback": "loop",
       "frame_ms": 110,
       "strike_frame": -1,
       "frames": [
@@ -217,6 +220,7 @@
     {
       "name": "run",
       "template": "humanoid_run",
+      "playback": "loop",
       "frame_ms": 70,
       "strike_frame": -1,
       "frames": [
@@ -265,6 +269,7 @@
     {
       "name": "attack",
       "template": "shield_bash",
+      "playback": "once",
       "frame_ms": 70,
       "strike_frame": 2,
       "frames": [
@@ -303,6 +308,7 @@
     {
       "name": "hit",
       "template": "humanoid_hit",
+      "playback": "once",
       "frame_ms": 70,
       "strike_frame": -1,
       "frames": [
@@ -321,6 +327,7 @@
     {
       "name": "guard",
       "template": "guard_raise",
+      "playback": "hold",
       "frame_ms": 70,
       "strike_frame": -1,
       "frames": [
@@ -339,6 +346,7 @@
     {
       "name": "down",
       "template": "humanoid_down",
+      "playback": "hold",
       "frame_ms": 70,
       "strike_frame": -1,
       "frames": [

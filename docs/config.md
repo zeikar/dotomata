@@ -65,8 +65,9 @@ Bigger cells cost more texture memory; the cell has to hold the farthest a big a
 | `strike_actions` | `["attack"]` | Actions that have a strike frame (the frame where the hit lands). Other actions must have none. |
 | `max_windup_frames` | `2` | A strike frame must be `0..max_windup_frames`, so the hit lands quickly. |
 | `feet_exempt_actions` | `["down"]` | Actions whose frames are not held to the foot row (a fallen pose), and whose frames a flyer draws on the ground foot point. |
+| `playback` | idle, walk, run `loop`; guard, down `hold` | How a player plays each action, written to the [motion JSON](sprites.md#the-motion-json): `loop`, `hold` (stay on the last frame) or `once` (then return to idle). An action not listed plays `once`. A config without this key writes no `playback` field, so its motion JSON stays as before; players then go by the action names. |
 
-To use a newer action in an existing project, run `dotomata init` in a separate directory. Merge just that action's entries in `action_order`, `frames` and `templates` into your config. Existing units keep their layout until you add the action to their `unit.json`.
+To use a newer action in an existing project, run `dotomata init` in a separate directory. Merge just that action's entries in `action_order`, `frames`, `playback` and `templates` into your config. Existing units keep their layout until you add the action to their `unit.json`.
 
 ## `palette`
 
@@ -119,8 +120,8 @@ The categories a hand fix in `fixes.json` may use. The report counts fixed cells
 |---|---|---|
 | `zoom` | `4` | Enlargement of `*_zoom.png` previews and of `fixed_edit.png`. `convert_zoom.png` and `fixed_zoom.png` are enlarged further when needed, until their longer side reaches 600 px, and carry cell numbers. |
 | `gif_scale` | `3` | Enlargement of `<id>_preview.gif`. |
-| `gif_idle_loops` | `2` | How many times each of `idle`, `walk` and `run` plays in the GIF. |
-| `gif_hold_last_ms` | `280` | Extra time (ms) on the last frame of each action except `idle`, `blink`, `walk` and `run`. |
+| `gif_idle_loops` | `2` | How many times each `loop` action (`idle`, `walk`, `run` by default) plays in the GIF. |
+| `gif_hold_last_ms` | `280` | Extra time (ms) on the last frame of each action except `blink` and the `loop` actions. |
 | `background` | `#2b2b33` | Background of previews and comparison sheets. |
 | `batch_sheet_height` | `512` | Height (image px) each candidate is shown at on a sprite batch's comparison sheet. |
 

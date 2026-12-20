@@ -20,6 +20,7 @@
     {
       "name": "idle",
       "template": "slime_idle",
+      "playback": "loop",
       "frame_ms": 200,
       "strike_frame": -1,
       "frames": [
@@ -48,6 +49,7 @@
     {
       "name": "blink",
       "template": "slime_blink",
+      "playback": "once",
       "frame_ms": 120,
       "strike_frame": -1,
       "frames": [
@@ -89,6 +91,7 @@
     {
       "name": "attack",
       "template": "slime_attack",
+      "playback": "once",
       "frame_ms": 70,
       "strike_frame": 2,
       "frames": [
@@ -127,6 +130,7 @@
     {
       "name": "hit",
       "template": "slime_hit",
+      "playback": "once",
       "frame_ms": 70,
       "strike_frame": -1,
       "frames": [
@@ -145,6 +149,7 @@
     {
       "name": "down",
       "template": "slime_down",
+      "playback": "hold",
       "frame_ms": 70,
       "strike_frame": -1,
       "frames": [

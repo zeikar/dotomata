@@ -9,6 +9,8 @@ namespace Dotomata
     {
         // Cosmetic timing must not advance the game's UnityEngine.Random sequence.
         static readonly System.Random BlinkRandom = new System.Random();
+        // Unusual on purpose: Play adopts a child with this name, which must be the player's own.
+        const string EyesName = "__DotomataEyes";
 
         public DotomataMotion motion;
         SpriteRenderer target;
@@ -48,9 +50,17 @@ namespace Dotomata
             started = Time.timeAsDouble;
             target = GetComponent<SpriteRenderer>();
             target.sprite = clip.frames[0];
+            if (eyes == null)
+            {
+                // A copy made mid-blink (Instantiate) carries the child but not this reference.
+                var child = transform.Find(EyesName);
+                if (child != null)
+                    eyes = child.GetComponent<SpriteRenderer>();
+            }
             if (eyes != null)
                 eyes.enabled = false;
-            blink = action == "walk" || action == "run"
+            // Idle blinks with its own frame; other looping actions (walk, run) get the eyes laid over them.
+            blink = clip.playback == "loop" && action != "idle"
                 ? Array.Find(motion.clips, c => c.name == "blink" && c.overlay != null)
                 : null;
             if (blink != null)
@@ -65,11 +75,11 @@ namespace Dotomata
                 return;
 
             int index = (int)((Time.timeAsDouble - started) * 1000 / clip.frameMs);
-            if (clip.name == "idle" || clip.name == "walk" || clip.name == "run")
+            if (clip.playback == "loop")
                 index %= clip.frames.Length;
             else if (index >= clip.frames.Length)
             {
-                if (clip.name == "down" || clip.name == "guard")
+                if (clip.playback == "hold")
                 {
                     target.sprite = clip.frames[clip.frames.Length - 1];
                     clip = null;
@@ -107,7 +117,7 @@ namespace Dotomata
         {
             if (eyes == null)
             {
-                eyes = new GameObject("Blink").AddComponent<SpriteRenderer>();
+                eyes = new GameObject(EyesName).AddComponent<SpriteRenderer>();
                 eyes.transform.SetParent(transform, false);
             }
             eyes.sprite = blink.overlay;
