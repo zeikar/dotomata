@@ -3,10 +3,74 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>dotomata · Sprite player</title>
-  <meta name="description" content="Play and inspect pixel art animations from dotomata. Try Dewdrop and Penny or preview your own sprite sheet and motion JSON locally in your browser.">
+  <title>Pixel Art Sprite Animation Player | dotomata</title>
+  <meta name="description" content="Play and inspect pixel art sprite animations in your browser. Step through every frame, check the strike frame, or drop in your own dotomata sprite sheet and motion JSON.">
+  <link rel="canonical" href="https://zeikar.dev/dotomata/">
   <link rel="icon" href="slime.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="dotomata">
+  <meta property="og:url" content="https://zeikar.dev/dotomata/">
+  <meta property="og:title" content="dotomata Sprite Player">
+  <meta property="og:description" content="Play and inspect pixel art sprite animations made with dotomata, or preview your own sprite sheet. Files stay in your browser.">
+  <meta property="og:image" content="https://zeikar.dev/dotomata/og.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="dotomata, AI pixel art sprite generator for 2D games: a knight and a lynx illustration, each beside the pixel sprite made from it.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "dotomata Sprite Player",
+      "description": "Play and inspect pixel art sprite animations in the browser. Loop an action, step through its frames at a fixed foot point, see the strike frame, and preview a dotomata sprite sheet and motion JSON locally without uploading them.",
+      "url": "https://zeikar.dev/dotomata/",
+      "applicationCategory": "DesignApplication",
+      "operatingSystem": "Web",
+      "isAccessibleForFree": true,
+      "license": "https://opensource.org/licenses/MIT",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "featureList": [
+        "Loop idle, attack, hit, guard and down animations, and hold the blink pose",
+        "Step frame by frame, with the strike frame marked",
+        "Checkerboard background for transparent edges",
+        "Preview your own sprite sheet PNG and motion JSON without uploading them"
+      ],
+      "keywords": "pixel art sprite player, sprite sheet animation preview, sprite sheet viewer, pixel art animation, 2D game sprites, dotomata",
+      "author": {
+        "@type": "Person",
+        "name": "Zeikar",
+        "url": "https://zeikar.dev/about/",
+        "sameAs": ["https://github.com/zeikar"]
+      },
+      "isPartOf": {
+        "@type": "SoftwareSourceCode",
+        "name": "dotomata",
+        "description": "AI pixel art sprite generator for 2D games",
+        "codeRepository": "https://github.com/zeikar/dotomata",
+        "url": "https://zeikar.dev/projects/dotomata/"
+      }
+    }
+  </script>
+
+  <!-- Page views on the published site only, in zeikar.dev's own GA4
+       property. A browser that once opened zeikar.dev/?internal is tagged so
+       the property's internal-traffic filter drops it. Dropped files are
+       never sent anywhere. -->
+  <script>
+    if (location.hostname === "zeikar.dev") {
+      var gaScript = document.createElement("script");
+      gaScript.async = true;
+      gaScript.src = "https://www.googletagmanager.com/gtag/js?id=G-TL9N5ZKRN2";
+      document.head.appendChild(gaScript);
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { dataLayer.push(arguments); };
+      gtag("js", new Date());
+      var gaInternal = false;
+      try { gaInternal = localStorage.getItem("ga_internal") === "1"; } catch (e) {}
+      gtag("config", "G-TL9N5ZKRN2", gaInternal ? { traffic_type: "internal" } : {});
+    }
+  </script>
 </head>
 <body>
 <main>
@@ -118,6 +182,7 @@
       <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M6 8V6a4 4 0 0 1 8 0v2m-4 4v1"/></svg>
       Files stay in your browser
     </p>
+    <p class="credit">Made by <a href="https://zeikar.dev/">Singular Gadget Lab</a></p>
   </footer>
 </main>
 <template id="icons">

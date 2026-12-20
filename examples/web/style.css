@@ -185,6 +185,8 @@ h2::first-letter { text-transform: uppercase; }
 footer { flex-wrap: wrap; color: var(--muted); margin: 26px 3px 0; font-size: 14px; }
 p { gap: 8px; }
 footer svg { width: 17px; height: 17px; stroke-width: 1.65; }
+footer .credit { display: block; }
+footer a { color: inherit; font-weight: 600; text-underline-offset: 2px; }
 code { font: 600 13px var(--mono); color: #324463; }
 #error { color: #9d2411; margin-top: 20px; overflow-wrap: anywhere; }
 #error:empty { display: none; }
