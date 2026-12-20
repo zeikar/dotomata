@@ -1,6 +1,6 @@
 [project]
 name = "dotomata"
-version = "0.1.1"
+version = "0.2.0"
 description = "AI pixel art sprite generator: concept art to a validated, animated, game-ready sprite sheet"
 readme = "README.md"
 license = "MIT"
