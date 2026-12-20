@@ -1,0 +1,406 @@
+{
+  "id": "penny",
+  "kind": "humanoid",
+  "name": "Penny",
+  "colors": [
+    "#138983",
+    "#dd5429",
+    "#ffbe31",
+    "#fff0ca",
+    "#242039"
+  ],
+  "equipment": [
+    "shield"
+  ],
+  "design": "A cheerful, determined adult woman who delivers letters across mountain passes. She has a tousled copper-red bob with a curled cowlick, warm brown skin, a bright dark eye and a little upturned nose. Her deep teal postal cap has a small ivory wing pin above the brim. Her golden-yellow scarf streams back to the left in two short tails over a short teal courier jacket, dark leggings, brown gloves and sturdy ankle boots. A small leather mail satchel hangs behind her left hip. Her signature is a compact shield shaped like a sealed ivory envelope, with a thick dark teal rim, a bold V-shaped flap and one large round scarlet wax seal in the center. The envelope shield is her only equipment.",
+  "sprite_note": "Clear, lively right-facing profile. Use bold connected clusters. Plant both boots on the same baseline, a step apart. Her near arm reaches forward to the right and holds the shield at waist level in front of her. Show the decorated front of the shield, roughly a third of her height, fully to the right of her chest and below her chin, clear of her face and boots. Leave the bent elbow visible. No floating effects, lettering or extra props.",
+  "restore_details": "the eye highlight, wing pin, two golden scarf tips, the sealed envelope shield's crisp V-shaped seam and red wax seal, and the separation between the boots.",
+  "actions": {
+    "idle": "humanoid_idle",
+    "blink": "humanoid_blink",
+    "attack": "shield_bash",
+    "hit": "humanoid_hit",
+    "guard": "guard_raise",
+    "down": "humanoid_down",
+    "walk": "humanoid_walk",
+    "run": "humanoid_run"
+  },
+  "overrides": {
+    "attack": {
+      "frames": {
+        "0": {
+          "offsets": {
+            "root": [
+              -2,
+              0
+            ],
+            "torso": [
+              0,
+              2
+            ],
+            "front_arm": [
+              -1,
+              -1
+            ]
+          }
+        },
+        "1": {
+          "swap": {
+            "front_arm": "reach",
+            "legs": "push",
+            "torso": "lift"
+          },
+          "offsets": {
+            "front_arm": [
+              3,
+              -3
+            ]
+          }
+        },
+        "2": {
+          "swap": {
+            "front_arm": "bash",
+            "legs": "lunge",
+            "torso": "stream"
+          },
+          "offsets": {
+            "front_arm": [
+              6,
+              -5
+            ]
+          }
+        },
+        "3": {
+          "swap": {
+            "front_arm": "bash",
+            "legs": "lunge",
+            "torso": "stream"
+          },
+          "offsets": {
+            "front_arm": [
+              6,
+              -5
+            ],
+            "root": [
+              7,
+              0
+            ],
+            "torso": [
+              1,
+              1
+            ]
+          }
+        },
+        "4": {
+          "swap": {
+            "front_arm": "reach",
+            "legs": "push",
+            "torso": "lift"
+          },
+          "offsets": {
+            "front_arm": [
+              3,
+              -3
+            ]
+          }
+        }
+      }
+    },
+    "guard": {
+      "frames": {
+        "0": {
+          "swap": {
+            "front_arm": "brace"
+          },
+          "offsets": {
+            "front_arm": [
+              1,
+              -6
+            ]
+          }
+        },
+        "1": {
+          "swap": {
+            "front_arm": "guard"
+          },
+          "offsets": {
+            "front_arm": [
+              1,
+              -12
+            ]
+          }
+        }
+      }
+    },
+    "hit": {
+      "frames": {
+        "0": {
+          "swap": {
+            "head": "blink"
+          },
+          "offsets": {
+            "torso": [
+              0,
+              1
+            ]
+          }
+        }
+      }
+    },
+    "walk": {
+      "frames": {
+        "0": {
+          "offsets": {
+            "back_arm": [
+              0,
+              0
+            ]
+          },
+          "swap": {
+            "torso": "lift"
+          }
+        },
+        "1": {
+          "offsets": {
+            "front_arm": [
+              -1,
+              -1
+            ],
+            "back_arm": [
+              0,
+              0
+            ]
+          },
+          "swap": {
+            "torso": "stream"
+          }
+        },
+        "2": {
+          "swap": {
+            "torso": "lift"
+          }
+        },
+        "3": {
+          "offsets": {
+            "front_arm": [
+              1,
+              -3
+            ],
+            "back_arm": [
+              0,
+              0
+            ]
+          },
+          "swap": {
+            "front_arm": "reach"
+          }
+        },
+        "4": {
+          "offsets": {
+            "front_arm": [
+              2,
+              -3
+            ],
+            "back_arm": [
+              0,
+              0
+            ]
+          },
+          "swap": {
+            "front_arm": "reach",
+            "torso": "lift"
+          }
+        },
+        "5": {
+          "offsets": {
+            "front_arm": [
+              2,
+              -2
+            ],
+            "back_arm": [
+              0,
+              0
+            ]
+          },
+          "swap": {
+            "front_arm": "reach",
+            "torso": "stream"
+          }
+        },
+        "6": {
+          "swap": {
+            "torso": "lift"
+          }
+        },
+        "7": {
+          "offsets": {
+            "back_arm": [
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "run": {
+      "frames": {
+        "0": {
+          "offsets": {
+            "front_arm": [
+              0,
+              0
+            ],
+            "back_arm": [
+              0,
+              0
+            ],
+            "head": [
+              5,
+              0
+            ]
+          },
+          "swap": {
+            "torso": "dash0"
+          }
+        },
+        "1": {
+          "offsets": {
+            "front_arm": [
+              0,
+              -1
+            ],
+            "back_arm": [
+              0,
+              0
+            ],
+            "head": [
+              5,
+              0
+            ]
+          },
+          "swap": {
+            "torso": "dash1"
+          }
+        },
+        "2": {
+          "offsets": {
+            "front_arm": [
+              1,
+              -3
+            ],
+            "head": [
+              5,
+              0
+            ]
+          },
+          "swap": {
+            "front_arm": "reach",
+            "torso": "dash0"
+          }
+        },
+        "3": {
+          "offsets": {
+            "front_arm": [
+              3,
+              -4
+            ],
+            "back_arm": [
+              0,
+              0
+            ],
+            "head": [
+              5,
+              0
+            ]
+          },
+          "swap": {
+            "front_arm": "reach",
+            "torso": "dash2"
+          }
+        },
+        "4": {
+          "offsets": {
+            "front_arm": [
+              3,
+              -4
+            ],
+            "back_arm": [
+              0,
+              0
+            ],
+            "head": [
+              5,
+              0
+            ]
+          },
+          "swap": {
+            "front_arm": "reach",
+            "torso": "dash0"
+          }
+        },
+        "5": {
+          "offsets": {
+            "front_arm": [
+              3,
+              -5
+            ],
+            "back_arm": [
+              0,
+              0
+            ],
+            "head": [
+              5,
+              0
+            ]
+          },
+          "swap": {
+            "front_arm": "reach",
+            "torso": "dash1"
+          }
+        },
+        "6": {
+          "offsets": {
+            "front_arm": [
+              2,
+              -3
+            ],
+            "head": [
+              5,
+              0
+            ]
+          },
+          "swap": {
+            "front_arm": "reach",
+            "torso": "dash0"
+          }
+        },
+        "7": {
+          "offsets": {
+            "front_arm": [
+              1,
+              -2
+            ],
+            "back_arm": [
+              0,
+              0
+            ],
+            "head": [
+              5,
+              0
+            ]
+          },
+          "swap": {
+            "front_arm": "reach",
+            "torso": "dash2"
+          }
+        }
+      }
+    }
+  },
+  "airborne": {
+    "run": [
+      3,
+      7
+    ]
+  }
+}

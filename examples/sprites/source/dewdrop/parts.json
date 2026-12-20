@@ -1,0 +1,22 @@
+{
+  "mask": "parts_mask.txt",
+  "joints": {
+    "foot": [
+      8,
+      14
+    ]
+  },
+  "added": {},
+  "swaps": {
+    "body@blink": "body_blink.txt"
+  },
+  "variants": {
+    "down": {
+      "file": "down.txt",
+      "foot": [
+        11,
+        7
+      ]
+    }
+  }
+}

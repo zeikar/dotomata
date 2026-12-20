@@ -1,0 +1,33 @@
+{
+  "unit": "lumi",
+  "entries": [
+    {
+      "checkpoint": 1,
+      "decision": "rejected",
+      "candidate": "candidate_2.png",
+      "note": "Design pick, size pass next. Agent check: The curved silver ponytail and each leaf of the cloak have clear air around them, the orange clasps are distinctive, and the bow grip and separated boots read well. The bow stays below the head, so reduce the full 91 px to 80 px.",
+      "date": "2026-12-20"
+    },
+    {
+      "checkpoint": 1,
+      "decision": "rejected",
+      "candidate": "candidate_4.png",
+      "note": "Keep the design and lighten only the skin.",
+      "date": "2026-12-20"
+    },
+    {
+      "checkpoint": 1,
+      "decision": "approved",
+      "candidate": "candidate_4.png",
+      "note": "Keep the shape of candidate 4 with the lighter skin from candidate 7. The approved pose is approved_lumi.png.",
+      "date": "2026-12-20"
+    },
+    {
+      "checkpoint": 2,
+      "decision": "approved",
+      "candidate": null,
+      "note": "Agent check: The 68x80 grid matches the approved skin edit exactly and the hair, amber eye, cloak, bow grip, string, separated boots and outline read clearly. No pink fringe or stray cells. 0 of 3043 opaque cells needed further changes.",
+      "date": "2026-12-20"
+    }
+  ]
+}

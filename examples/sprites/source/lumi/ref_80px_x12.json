@@ -1,0 +1,64 @@
+{
+  "image": "ref_80px_x12.png",
+  "sha256": "5fbc6c8b3303e4339707c4e18cd6227db272cdca36ddcc5f548eebf8aa6deb92",
+  "image_size": [
+    1056,
+    1200
+  ],
+  "source": "candidate_2.png",
+  "source_sha256": "832b158a67f98b5285d32463c43655205532b5d0c9d71761b18fdee69aba82ee",
+  "height": 80,
+  "native": {
+    "pixel_size": 11.336,
+    "grid_size": [
+      77,
+      91
+    ],
+    "colors": 24
+  },
+  "grid_size": [
+    68,
+    80
+  ],
+  "colors": 24,
+  "convert": {
+    "background": [
+      249,
+      5,
+      249
+    ],
+    "background_tolerance": 48,
+    "fringe": {
+      "min_rb_over_g": 64,
+      "max_distance": 150,
+      "passes": 2
+    },
+    "pixel_size_range": [
+      3.0,
+      24.0
+    ],
+    "edge_threshold": 48,
+    "cell_sample_margin": 0.2,
+    "mode_bin_shift": 3,
+    "remove_isolated_cells": false
+  },
+  "palette": {
+    "max_colors": 24,
+    "kmeans_k": 26,
+    "seed": 20261015,
+    "kmeans_iterations": 100,
+    "merge_distance": 20
+  },
+  "reduce": {
+    "outline_max_luminance": 45,
+    "outline_min_share": 0.3333,
+    "ref_block": 12,
+    "ref_margin_blocks": 10,
+    "ref_background": "#ff00ff"
+  },
+  "tool_versions": {
+    "python": "3.12",
+    "pillow": "12.3.0",
+    "numpy": "2.5.4"
+  }
+}

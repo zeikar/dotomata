@@ -1,0 +1,100 @@
+{
+  "unit": "penny",
+  "palette_swap_of": null,
+  "colors": 20,
+  "height": 80,
+  "hand_fixes": {
+    "opaque_cells": 3023,
+    "changed_cells": 658,
+    "percent": 21.77,
+    "by_category": {
+      "shield": {
+        "cells": 521,
+        "percent": 17.23
+      },
+      "emblem": {
+        "cells": 63,
+        "percent": 2.08
+      },
+      "other": {
+        "cells": 74,
+        "percent": 2.45
+      }
+    }
+  },
+  "new_cells": {
+    "occluded": {
+      "front_arm": 28
+    },
+    "swaps": {
+      "head@blink": 32,
+      "front_arm@reach": 61,
+      "front_arm@bash": 80,
+      "front_arm@brace": 78,
+      "front_arm@guard": 78,
+      "legs@push": 112,
+      "legs@lunge": 168,
+      "torso@lift": 71,
+      "torso@stream": 121,
+      "legs@walk0": 332,
+      "legs@walk1": 332,
+      "legs@walk2": 292,
+      "legs@walk3": 389,
+      "legs@walk4": 381,
+      "legs@walk5": 381,
+      "legs@walk6": 254,
+      "legs@walk7": 393,
+      "legs@run0": 396,
+      "legs@run1": 342,
+      "legs@run2": 396,
+      "legs@run3": 430,
+      "legs@run4": 406,
+      "legs@run5": 364,
+      "legs@run6": 406,
+      "legs@run7": 477,
+      "torso@dash0": 104,
+      "torso@dash1": 142,
+      "torso@dash2": 80
+    },
+    "variants": {
+      "down": 2537
+    },
+    "total": 9663
+  },
+  "generation": {
+    "image_generation_calls": 6,
+    "candidates": 6
+  },
+  "checks": [
+    {
+      "name": "no_semi_transparent",
+      "passed": true,
+      "detail": "0 semi-transparent pixels"
+    },
+    {
+      "name": "palette_cap",
+      "passed": true,
+      "detail": "20 colors (cap 24)"
+    },
+    {
+      "name": "transparent_background",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "equal_cell_size",
+      "passed": true,
+      "detail": "frame sizes [(128, 96)], expected (128, 96)"
+    },
+    {
+      "name": "height",
+      "passed": true,
+      "detail": "idle frame 0 height 80, reference 80 (kind humanoid) +-2"
+    },
+    {
+      "name": "feet_on_baseline",
+      "passed": true,
+      "detail": "ok"
+    }
+  ]
+}

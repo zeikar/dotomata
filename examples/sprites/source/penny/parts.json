@@ -1,0 +1,67 @@
+{
+  "mask": "parts_mask.txt",
+  "joints": {
+    "neck": [
+      40,
+      35
+    ],
+    "shoulder": [
+      45,
+      42
+    ],
+    "hand": [
+      57,
+      47
+    ],
+    "hip": [
+      37,
+      55
+    ],
+    "foot": [
+      37,
+      79
+    ]
+  },
+  "added": {
+    "front_arm": "front_arm_grip.txt"
+  },
+  "swaps": {
+    "head@blink": "head_blink.txt",
+    "front_arm@reach": "front_arm_reach.txt",
+    "front_arm@bash": "front_arm_bash.txt",
+    "front_arm@brace": "front_arm_brace.txt",
+    "front_arm@guard": "front_arm_guard.txt",
+    "legs@push": "legs_push.txt",
+    "legs@lunge": "legs_lunge.txt",
+    "torso@lift": "torso_lift.txt",
+    "torso@stream": "torso_stream.txt",
+    "legs@walk0": "legs_walk0.txt",
+    "legs@walk1": "legs_walk1.txt",
+    "legs@walk2": "legs_walk2.txt",
+    "legs@walk3": "legs_walk3.txt",
+    "legs@walk4": "legs_walk4.txt",
+    "legs@walk5": "legs_walk5.txt",
+    "legs@walk6": "legs_walk6.txt",
+    "legs@walk7": "legs_walk7.txt",
+    "legs@run0": "legs_run0.txt",
+    "legs@run1": "legs_run1.txt",
+    "legs@run2": "legs_run2.txt",
+    "legs@run3": "legs_run3.txt",
+    "legs@run4": "legs_run4.txt",
+    "legs@run5": "legs_run5.txt",
+    "legs@run6": "legs_run6.txt",
+    "legs@run7": "legs_run7.txt",
+    "torso@dash0": "torso_dash0.txt",
+    "torso@dash1": "torso_dash1.txt",
+    "torso@dash2": "torso_dash2.txt"
+  },
+  "variants": {
+    "down": {
+      "file": "down.txt",
+      "foot": [
+        45,
+        42
+      ]
+    }
+  }
+}

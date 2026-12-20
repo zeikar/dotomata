@@ -139,7 +139,7 @@ Card art builds a full portrait and a square bust PNG. A background builds one P
 
 ## Play a sprite in Unity or on the web
 
-Keep `<id>_sheet.png` and `<id>_motion.json` together. Both players use the same frame coordinates, timing and foot point.
+Keep `<id>_sheet.png` and `<id>_motion.json` together. Both players use the same frame coordinates, timing and foot point. You can also [edit and rebuild all three samples](https://github.com/zeikar/dotomata/tree/main/examples) from their [source files](https://github.com/zeikar/dotomata/tree/main/examples/sprites/source) without generating new artwork.
 
 | Sample files | Character | Actions | Web demo |
 |---|---|---:|---|

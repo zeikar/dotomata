@@ -1,0 +1,685 @@
+{
+  "id": "lumi",
+  "name": "Lumi",
+  "kind": "humanoid",
+  "colors": [
+    "#f5f1d4",
+    "#7191b5",
+    "#0c745b",
+    "#ecad3a",
+    "#3d2846"
+  ],
+  "equipment": [
+    "bow"
+  ],
+  "design": "A nimble adult woman who patrols a moonlit forest with a bow. She has light warm peach skin, a clear determined amber eye, a tiny upturned nose, silver-white bangs and a high sweeping silver ponytail, tied with a striking orange maple leaf clasp. Her ponytail forms one bold curved plume sweeping back to the left with cool periwinkle shadows. She wears a vivid leaf-green hooded cloak with its hood DOWN, two swept-back leaf-shaped tails and a small gold clasp, a dark plum long-sleeved tunic over fitted trousers, leather gloves and sturdy russet ankle boots with gold cuffs. She carries a slender amber wood recurve bow with little leaf-green tips. Her expression is calm and self-assured.",
+  "sprite_note": "Strong, compact right-facing profile with one large readable eye and a bright catchlight. Keep the whole silhouette inside a square with clear margins. Both boots are visible, planted one step apart on the same baseline, with a gap between them. One gloved hand holds the bow upright at waist height out in front on the right, relaxed, clear of the body and face. Show the entire curved bow from eye level to shin level with its single taut string. No arrows or quiver. Keep the cloak above the knees. Use confident chunky colour clusters and a consistent square pixel grid.",
+  "restore_details": "the golden eye and bright catchlight, the amber-orange leaf clasp holding the ponytail, clear green cape folds, the hand on the bow grip, the single bowstring and the gap between the boots.",
+  "actions": {
+    "idle": "humanoid_idle",
+    "blink": "humanoid_blink",
+    "walk": "humanoid_walk",
+    "run": "humanoid_run",
+    "attack": "bow_shot",
+    "hit": "humanoid_hit",
+    "down": "humanoid_down"
+  },
+  "airborne": {
+    "run": [
+      3,
+      7
+    ]
+  },
+  "overrides": {
+    "walk": {
+      "frames": {
+        "0": {
+          "swap": {
+            "head": "walk0",
+            "torso": "walk0",
+            "back_arm": "walk0",
+            "front_arm": "walk0",
+            "bow": "lean2"
+          },
+          "offsets": {
+            "head": [
+              -3,
+              0
+            ],
+            "back_arm": [
+              1,
+              0
+            ],
+            "front_arm": [
+              2,
+              0
+            ],
+            "bow": [
+              3,
+              -2
+            ]
+          }
+        },
+        "1": {
+          "swap": {
+            "head": "walk1",
+            "torso": "walk1",
+            "back_arm": "walk1",
+            "front_arm": "walk1",
+            "bow": "lean1"
+          },
+          "offsets": {
+            "head": [
+              -4,
+              -1
+            ],
+            "back_arm": [
+              0,
+              0
+            ],
+            "front_arm": [
+              1,
+              0
+            ],
+            "bow": [
+              2,
+              -1
+            ]
+          }
+        },
+        "2": {
+          "swap": {
+            "head": "walk2",
+            "torso": "walk2",
+            "back_arm": "walk2",
+            "front_arm": "walk2"
+          },
+          "offsets": {
+            "head": [
+              -5,
+              -1
+            ],
+            "bow": [
+              1,
+              0
+            ]
+          }
+        },
+        "3": {
+          "swap": {
+            "head": "walk3",
+            "torso": "walk3",
+            "back_arm": "walk3",
+            "front_arm": "walk3",
+            "bow": "lean-1"
+          },
+          "offsets": {
+            "head": [
+              -4,
+              0
+            ],
+            "back_arm": [
+              0,
+              0
+            ],
+            "front_arm": [
+              0,
+              0
+            ],
+            "bow": [
+              -1,
+              1
+            ]
+          }
+        },
+        "4": {
+          "swap": {
+            "head": "walk0",
+            "torso": "walk0",
+            "back_arm": "walk4",
+            "front_arm": "walk4",
+            "bow": "lean-1"
+          },
+          "offsets": {
+            "head": [
+              -3,
+              0
+            ],
+            "back_arm": [
+              0,
+              0
+            ],
+            "front_arm": [
+              0,
+              0
+            ],
+            "bow": [
+              -2,
+              1
+            ]
+          }
+        },
+        "5": {
+          "swap": {
+            "head": "walk1",
+            "torso": "walk1",
+            "back_arm": "walk5",
+            "front_arm": "walk5"
+          },
+          "offsets": {
+            "head": [
+              -4,
+              -1
+            ],
+            "back_arm": [
+              0,
+              0
+            ],
+            "front_arm": [
+              0,
+              0
+            ],
+            "bow": [
+              -1,
+              0
+            ]
+          }
+        },
+        "6": {
+          "swap": {
+            "head": "walk2",
+            "torso": "walk2",
+            "back_arm": "walk6",
+            "front_arm": "walk6",
+            "bow": "lean1"
+          },
+          "offsets": {
+            "head": [
+              -5,
+              -1
+            ],
+            "bow": [
+              1,
+              -1
+            ]
+          }
+        },
+        "7": {
+          "swap": {
+            "head": "walk3",
+            "torso": "walk3",
+            "back_arm": "walk7",
+            "front_arm": "walk7",
+            "bow": "lean2"
+          },
+          "offsets": {
+            "head": [
+              -4,
+              0
+            ],
+            "back_arm": [
+              0,
+              0
+            ],
+            "front_arm": [
+              1,
+              0
+            ],
+            "bow": [
+              3,
+              -2
+            ]
+          }
+        }
+      }
+    },
+    "run": {
+      "frames": {
+        "0": {
+          "swap": {
+            "head": "run0",
+            "torso": "run0",
+            "back_arm": "run0",
+            "front_arm": "run0",
+            "bow": "lean5"
+          },
+          "offsets": {
+            "head": [
+              -3,
+              -2
+            ],
+            "torso": [
+              -4,
+              0
+            ],
+            "back_arm": [
+              11,
+              0
+            ],
+            "front_arm": [
+              12,
+              0
+            ],
+            "bow": [
+              5,
+              -6
+            ]
+          }
+        },
+        "1": {
+          "swap": {
+            "head": "run1",
+            "torso": "run1",
+            "back_arm": "run1",
+            "front_arm": "run1",
+            "bow": "lean4"
+          },
+          "offsets": {
+            "head": [
+              -2,
+              -4
+            ],
+            "torso": [
+              -6,
+              3
+            ],
+            "back_arm": [
+              11,
+              0
+            ],
+            "front_arm": [
+              12,
+              0
+            ],
+            "bow": [
+              4,
+              -4
+            ]
+          }
+        },
+        "2": {
+          "swap": {
+            "head": "run2",
+            "torso": "run2",
+            "back_arm": "run2",
+            "front_arm": "run2",
+            "bow": "lean2"
+          },
+          "offsets": {
+            "head": [
+              -3,
+              -3
+            ],
+            "torso": [
+              -6,
+              0
+            ],
+            "bow": [
+              3,
+              -1
+            ],
+            "front_arm": [
+              8,
+              0
+            ],
+            "back_arm": [
+              8,
+              0
+            ]
+          }
+        },
+        "3": {
+          "swap": {
+            "head": "run3",
+            "torso": "run3",
+            "back_arm": "run3",
+            "front_arm": "run3",
+            "bow": "lean1"
+          },
+          "offsets": {
+            "head": [
+              -4,
+              -1
+            ],
+            "torso": [
+              -4,
+              1
+            ],
+            "back_arm": [
+              6,
+              0
+            ],
+            "front_arm": [
+              6,
+              0
+            ],
+            "bow": [
+              2,
+              1
+            ]
+          }
+        },
+        "4": {
+          "swap": {
+            "head": "run0",
+            "torso": "run0",
+            "back_arm": "run4",
+            "front_arm": "run4"
+          },
+          "offsets": {
+            "head": [
+              -3,
+              -2
+            ],
+            "torso": [
+              -4,
+              0
+            ],
+            "back_arm": [
+              6,
+              0
+            ],
+            "front_arm": [
+              6,
+              0
+            ],
+            "bow": [
+              -1,
+              2
+            ]
+          }
+        },
+        "5": {
+          "swap": {
+            "head": "run1",
+            "torso": "run1",
+            "back_arm": "run5",
+            "front_arm": "run5",
+            "bow": "lean1"
+          },
+          "offsets": {
+            "head": [
+              -2,
+              -4
+            ],
+            "torso": [
+              -6,
+              3
+            ],
+            "back_arm": [
+              8,
+              0
+            ],
+            "front_arm": [
+              8,
+              0
+            ],
+            "bow": [
+              0,
+              1
+            ]
+          }
+        },
+        "6": {
+          "swap": {
+            "head": "run2",
+            "torso": "run2",
+            "back_arm": "run6",
+            "front_arm": "run6",
+            "bow": "lean3"
+          },
+          "offsets": {
+            "head": [
+              -3,
+              -3
+            ],
+            "torso": [
+              -6,
+              0
+            ],
+            "front_arm": [
+              9,
+              0
+            ],
+            "bow": [
+              3,
+              -2
+            ],
+            "back_arm": [
+              8,
+              0
+            ]
+          }
+        },
+        "7": {
+          "swap": {
+            "head": "run3",
+            "torso": "run3",
+            "back_arm": "run7",
+            "front_arm": "run7",
+            "bow": "lean5"
+          },
+          "offsets": {
+            "head": [
+              -4,
+              -1
+            ],
+            "torso": [
+              -4,
+              1
+            ],
+            "back_arm": [
+              9,
+              0
+            ],
+            "front_arm": [
+              10,
+              0
+            ],
+            "bow": [
+              5,
+              -5
+            ]
+          }
+        }
+      }
+    },
+    "attack": {
+      "frames": {
+        "0": {
+          "swap": {
+            "head": "attack0",
+            "torso": "attack0",
+            "back_arm": "attack0",
+            "front_arm": "attack0",
+            "bow": "attack0"
+          },
+          "offsets": {
+            "head": [
+              -2,
+              0
+            ],
+            "back_arm": [
+              1,
+              0
+            ],
+            "front_arm": [
+              2,
+              0
+            ],
+            "bow": [
+              1,
+              0
+            ]
+          }
+        },
+        "1": {
+          "swap": {
+            "head": "attack1",
+            "torso": "attack1",
+            "back_arm": "attack1",
+            "front_arm": "attack1",
+            "bow": "attack1"
+          },
+          "offsets": {
+            "head": [
+              -1,
+              0
+            ],
+            "torso": [
+              -1,
+              1
+            ],
+            "back_arm": [
+              6,
+              0
+            ],
+            "front_arm": [
+              7,
+              0
+            ],
+            "bow": [
+              -1,
+              0
+            ]
+          }
+        },
+        "2": {
+          "swap": {
+            "head": "attack2",
+            "torso": "attack2",
+            "back_arm": "attack2",
+            "front_arm": "attack2",
+            "bow": "attack2"
+          },
+          "offsets": {
+            "head": [
+              -5,
+              -1
+            ],
+            "torso": [
+              1,
+              0
+            ],
+            "back_arm": [
+              8,
+              0
+            ],
+            "front_arm": [
+              9,
+              0
+            ],
+            "bow": [
+              2,
+              0
+            ]
+          }
+        },
+        "3": {
+          "swap": {
+            "head": "attack3",
+            "torso": "attack3",
+            "back_arm": "attack3",
+            "front_arm": "attack3",
+            "bow": "attack3"
+          },
+          "offsets": {
+            "head": [
+              -4,
+              -2
+            ],
+            "back_arm": [
+              6,
+              0
+            ],
+            "front_arm": [
+              7,
+              0
+            ]
+          }
+        },
+        "4": {
+          "swap": {
+            "head": "attack4",
+            "torso": "attack4",
+            "back_arm": "attack4",
+            "front_arm": "attack4",
+            "bow": "lean2"
+          },
+          "offsets": {
+            "head": [
+              -3,
+              -1
+            ],
+            "back_arm": [
+              1,
+              0
+            ],
+            "front_arm": [
+              2,
+              0
+            ],
+            "bow": [
+              3,
+              -4
+            ]
+          }
+        }
+      }
+    },
+    "hit": {
+      "frames": {
+        "0": {
+          "swap": {
+            "head": "hit0",
+            "torso": "hit0",
+            "back_arm": "hit0",
+            "front_arm": "hit0",
+            "bow": "lean5"
+          },
+          "offsets": {
+            "head": [
+              -5,
+              -2
+            ],
+            "torso": [
+              -2,
+              1
+            ],
+            "bow": [
+              3,
+              -4
+            ],
+            "front_arm": [
+              1,
+              0
+            ],
+            "back_arm": [
+              1,
+              0
+            ]
+          }
+        },
+        "1": {
+          "swap": {
+            "head": "hit1",
+            "torso": "hit1",
+            "back_arm": "hit1",
+            "front_arm": "hit1",
+            "bow": "lean2"
+          },
+          "offsets": {
+            "head": [
+              -3,
+              -1
+            ],
+            "bow": [
+              1,
+              -1
+            ]
+          }
+        }
+      }
+    }
+  }
+}

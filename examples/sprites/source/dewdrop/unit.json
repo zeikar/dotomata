@@ -1,0 +1,19 @@
+{
+  "id": "dewdrop",
+  "kind": "slime",
+  "name": "Dewdrop",
+  "colors": [
+    "#3860c8",
+    "#f0c840",
+    "#222034"
+  ],
+  "design": "Round blueberry slime, tiny gold drop on its forehead, two dark oval eyes.",
+  "equipment": [],
+  "actions": {
+    "idle": "slime_idle",
+    "blink": "slime_blink",
+    "attack": "slime_attack",
+    "hit": "slime_hit",
+    "down": "slime_down"
+  }
+}

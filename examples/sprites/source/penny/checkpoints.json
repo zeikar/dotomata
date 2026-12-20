@@ -1,0 +1,33 @@
+{
+  "unit": "penny",
+  "entries": [
+    {
+      "checkpoint": 1,
+      "decision": "rejected",
+      "candidate": "candidate_3.png",
+      "note": "Design pick, size pass next. Agent check: Candidate 3 has a lively open smile, distinct wing pin, copper bob and gold scarf. The envelope patch echoes the wax-sealed shield, clearly separated from her chest. Both feet align and 86 px is closest to 80.",
+      "date": "2026-12-20"
+    },
+    {
+      "checkpoint": 1,
+      "decision": "approved",
+      "candidate": "candidate_5.png",
+      "note": "The eye and the envelope motif on the satchel read clearly.",
+      "date": "2026-12-20"
+    },
+    {
+      "checkpoint": 2,
+      "decision": "approved",
+      "candidate": null,
+      "note": "Agent check: Reviewed fixed_zoom and the transparent pose at 80 px. Bent the arm and tucked the hand behind the nearer, angled shield per the user's request. Verified all 658 edits (521 shield, 63 emblem, 74 arm) are confined to those regions. The eye, satchel, cap, scarf and boots match the adopted grid. No pink fringe, gaps in the rim or stray pixels.",
+      "date": "2026-12-20"
+    },
+    {
+      "checkpoint": 3,
+      "decision": "approved",
+      "candidate": null,
+      "note": "The shield hides the hand and the shield motion looks natural.",
+      "date": "2026-12-20"
+    }
+  ]
+}

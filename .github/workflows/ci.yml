@@ -17,3 +17,4 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv run --frozen dotomata selftest
+      - run: uv run --frozen dotomata --root examples verify --convert dewdrop penny lumi

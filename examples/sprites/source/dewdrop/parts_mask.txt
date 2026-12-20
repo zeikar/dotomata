@@ -1,0 +1,15 @@
+......bbbbb......
+....bbbbbbbbb....
+...bbbbbbbbbbb...
+..bbbbbbbbbbbbb..
+..bbbbbbbbbbbbb..
+.bbbbbbbbbbbbbb..
+.bbbbbbbbbbbbbbb.
+bbbbbbbbbbbbbbbbb
+bbbbbbbbbbbbbbbbb
+bbbbbbbbbbbbbbbbb
+lllllllllllllllll
+lllllllllllllllll
+lllllllllllllllll
+.lllllllllllllll.
+..lllllllllllll..

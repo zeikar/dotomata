@@ -600,6 +600,8 @@ The [Codex plugin](#codex-plugin) takes each picture from the active thread's se
 
 ## Reproduction
 
+Try [rebuilding the sample project](https://github.com/zeikar/dotomata/tree/main/examples) to see how a source grid, hand fixes and part drawings produce the files used by the web and Unity players.
+
 - `verify` rebuilds outputs from the sources in a temp folder and compares them with the files on disk, without touching them: sprites, card art (with `dot_ref.png`) and backgrounds. A different file set, or a missing file, is a failure too.
 - PNGs are compared by decoded size, mode and pixels, not bytes: Pillow's zlib-ng compresses differently per CPU (macOS arm64 and Linux x86_64 give different bytes for the same pixels). A damaged PNG, a non-8-bit PNG or one with extra chunks (`tRNS`, text) counts as different, since the outputs never contain those and decoded pixels would not show them. JSON and GIF files are compared byte for byte.
 - Units without outputs yet are skipped, unless named on the command line.
