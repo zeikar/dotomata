@@ -54,14 +54,39 @@ namespace Dotomata.Editor
                 return;
             }
 
-            var data = JsonUtility.FromJson<Table>(File.ReadAllText(path));
+            Table data;
+            try
+            {
+                data = JsonUtility.FromJson<Table>(File.ReadAllText(path));
+            }
+            catch (ArgumentException e)
+            {
+                context.LogImportError($"Cannot read '{path}': {e.Message}");
+                return;
+            }
+            if (data != null && !isSheet && string.IsNullOrEmpty(data.mask))
+            {
+                context.LogImportWarning($"'{path}' lists no mask, so '{assetPath}' is imported as a plain texture.");
+                return;
+            }
             if (data == null || (isSheet ? data.sheet : data.mask) != Path.GetFileName(assetPath))
-                throw new InvalidDataException($"'{path}' does not describe '{assetPath}'.");
+            {
+                context.LogImportError($"'{path}' does not describe '{assetPath}'.");
+                return;
+            }
             var importer = (TextureImporter)assetImporter;
             importer.GetSourceTextureWidthAndHeight(out int width, out int height);
             if (data.sheet_size?.width != width || data.sheet_size.height != height)
-                throw new InvalidDataException($"'{assetPath}' is {width}x{height}. Check sheet_size in '{path}'.");
-            var rects = Slice(data, path);
+            {
+                context.LogImportError($"'{assetPath}' is {width}x{height}. Check sheet_size in '{path}'.");
+                return;
+            }
+            var rects = Slice(data, path, out string error);
+            if (error != null)
+            {
+                context.LogImportError(error);
+                return;
+            }
 
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Multiple;
@@ -89,14 +114,17 @@ namespace Dotomata.Editor
             table = data;
         }
 
-        SpriteRect[] Slice(Table data, string path)
+        SpriteRect[] Slice(Table data, string path, out string error)
         {
+            error = null;
             var cell = data.cell;
             var foot = data.foot;
             if (cell == null || foot == null || foot.x < 0 || foot.x >= cell.width || foot.y < 0 || foot.y >= cell.height)
-                throw new InvalidDataException($"Invalid cell or foot in '{path}'.");
-            if (data.actions == null || !data.actions.Any(a => a?.name == "idle"))
-                throw new InvalidDataException($"No idle action in '{path}'.");
+                error = $"Invalid cell or foot in '{path}'.";
+            else if (data.actions == null || !data.actions.Any(a => a?.name == "idle"))
+                error = $"No idle action in '{path}'.";
+            if (error != null)
+                return null;
 
             // The bottom of the foot row is on the ground. JSON counts rows from the top.
             var pivot = new Vector2((float)foot.x / cell.width, (float)(cell.height - 1 - foot.y) / cell.height);
@@ -107,13 +135,19 @@ namespace Dotomata.Editor
                 if (string.IsNullOrEmpty(action?.name) || !names.Add(action.name) || action.frame_ms <= 0 ||
                     action.frames == null || action.frames.Length == 0 ||
                     action.strike_frame < -1 || action.strike_frame >= action.frames.Length)
-                    throw new InvalidDataException($"Invalid or duplicate action in '{path}'.");
+                {
+                    error = $"Invalid or duplicate action in '{path}'.";
+                    return null;
+                }
                 foreach (var frame in action.frames)
                 {
                     if (string.IsNullOrEmpty(frame?.name) || rects.ContainsKey(frame.name) ||
                         frame.x < 0 || frame.x > data.sheet_size.width - cell.width ||
                         frame.y < 0 || frame.y > data.sheet_size.height - cell.height)
-                        throw new InvalidDataException($"Invalid frame in '{path}' for '{action.name}'.");
+                    {
+                        error = $"Invalid frame in '{path}' for '{action.name}'.";
+                        return null;
+                    }
                     rects.Add(frame.name, new SpriteRect
                     {
                         name = frame.name,
