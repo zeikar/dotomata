@@ -15,18 +15,25 @@ namespace Dotomata.Editor
         const string Mask = "_mask.png";
         Table table;
 
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         // JsonUtility maps the names in the exported motion JSON directly to these fields.
 #pragma warning disable CS0649
         [Serializable] class Size { public int width, height; }
         [Serializable] class Point { public int x, y; }
         [Serializable] class Frame { public string name; public int x, y; }
+        [Serializable] class Position { public string frame; public int x, y; }
+        [Serializable] class Overlay
+        {
+            public int x, y, width, height;
+            public Position[] positions;
+        }
         [Serializable] class ActionData
         {
             public string name;
             public int frame_ms, strike_frame;
             public Frame[] frames;
+            public Overlay overlay;
         }
         [Serializable] class Table
         {
@@ -81,7 +88,7 @@ namespace Dotomata.Editor
                 context.LogImportError($"'{assetPath}' is {width}x{height}. Check sheet_size in '{path}'.");
                 return;
             }
-            var rects = Slice(data, path, out string error);
+            var rects = Slice(data, path, isSheet, out string error);
             if (error != null)
             {
                 context.LogImportError(error);
@@ -114,7 +121,9 @@ namespace Dotomata.Editor
             table = data;
         }
 
-        SpriteRect[] Slice(Table data, string path, out string error)
+        static string OverlayName(ActionData action) => action.frames[0].name + "_overlay";
+
+        SpriteRect[] Slice(Table data, string path, bool isSheet, out string error)
         {
             error = null;
             var cell = data.cell;
@@ -130,6 +139,18 @@ namespace Dotomata.Editor
             var pivot = new Vector2((float)foot.x / cell.width, (float)(cell.height - 1 - foot.y) / cell.height);
             var names = new HashSet<string>();
             var rects = new Dictionary<string, SpriteRect>();
+            void Add(string name, int x, int y, int width, int height, Vector2 origin)
+            {
+                rects.Add(name, new SpriteRect
+                {
+                    name = name,
+                    rect = new Rect(x, data.sheet_size.height - y - height, width, height),
+                    alignment = SpriteAlignment.Custom,
+                    pivot = origin,
+                    // Preserve references if the same frame moves to another row on rebuild.
+                    spriteID = new GUID(Hash128.Compute(Path.GetFileName(assetPath) + "/" + name).ToString())
+                });
+            }
             foreach (var action in data.actions)
             {
                 if (string.IsNullOrEmpty(action?.name) || !names.Add(action.name) || action.frame_ms <= 0 ||
@@ -148,16 +169,32 @@ namespace Dotomata.Editor
                         error = $"Invalid frame in '{path}' for '{action.name}'.";
                         return null;
                     }
-                    rects.Add(frame.name, new SpriteRect
-                    {
-                        name = frame.name,
-                        rect = new Rect(frame.x, data.sheet_size.height - frame.y - cell.height, cell.width, cell.height),
-                        alignment = SpriteAlignment.Custom,
-                        pivot = pivot,
-                        // Preserve references if the same frame moves to another row on rebuild.
-                        spriteID = new GUID(Hash128.Compute(Path.GetFileName(assetPath) + "/" + frame.name).ToString())
-                    });
+                    Add(frame.name, frame.x, frame.y, cell.width, cell.height, pivot);
                 }
+            }
+            var frames = new HashSet<string>(rects.Keys);
+            foreach (var action in data.actions)
+            {
+                var crop = action.overlay;
+                // JsonUtility can create a zero-filled object for a missing nested field.
+                if (!isSheet || crop == null || (crop.width == 0 && crop.height == 0
+                    && crop.x == 0 && crop.y == 0 && !(crop.positions?.Length > 0)))
+                {
+                    action.overlay = null;
+                    continue;
+                }
+                bool Fits(int x, int y) => x >= 0 && x <= cell.width - crop.width
+                    && y >= 0 && y <= cell.height - crop.height;
+                var targets = new HashSet<string>();
+                if (action.frames.Length != 1 || crop.width <= 0 || crop.height <= 0 || !Fits(crop.x, crop.y)
+                    || rects.ContainsKey(OverlayName(action)) || crop.positions == null || crop.positions.Length == 0
+                    || crop.positions.Any(p => p == null || !frames.Contains(p.frame) || !targets.Add(p.frame) || !Fits(p.x, p.y)))
+                {
+                    error = $"Invalid overlay in '{path}' for '{action.name}'.";
+                    return null;
+                }
+                var source = action.frames[0];
+                Add(OverlayName(action), source.x + crop.x, source.y + crop.y, crop.width, crop.height, Vector2.up);
             }
             return rects.Values.ToArray();
         }
@@ -176,6 +213,18 @@ namespace Dotomata.Editor
                 strikeFrame = action.strike_frame,
                 frames = action.frames.Select(f => byName[f.name]).ToArray()
             }).ToArray();
+            foreach (var action in table.actions)
+            {
+                if (action.overlay == null)
+                    continue;
+                var clip = motion.GetClip(action.name);
+                clip.overlay = byName[OverlayName(action)];
+                clip.positions = action.overlay.positions.Select(p => new DotomataMotion.Placement
+                {
+                    frame = byName[p.frame],
+                    offset = new Vector2(p.x - table.foot.x, table.foot.y + 1 - p.y) / clip.overlay.pixelsPerUnit
+                }).ToArray();
+            }
             context.AddObjectToAsset("dotomata-motion", motion);
         }
 

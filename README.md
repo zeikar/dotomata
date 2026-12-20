@@ -23,7 +23,7 @@
 3. **Pixel grid and palette**: the background is keyed out, the model's pixel grid is found and colours are reduced to a small palette.
 4. **Hand fixes**: cell-level edits in a list (from an agent, or painted by you), counted per category.
 5. **Parts and rig**: each cell is assigned to a part; joints, hidden cells and alternative drawings are added.
-6. **Motions**: idle, attack, hit, guard, down and an optional blink are assembled from templates.
+6. **Motions**: templates assemble idle, attack, hit and down, with optional guard and blink. Humanoids can also [walk and run](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md#walking-and-running).
 7. **Output**: sheet, mask, motion JSON and previews, after every check passes.
 
 ## Requirements
@@ -48,6 +48,7 @@ Start a new Codex session in your game project. In the CLI, type `$` to [select 
 
 ```text
 $dotomata:sprite Make an animated sprite sheet for a lantern-carrying slime.
+$dotomata:sprite Make a mail carrier with a shield, a walk cycle and a run cycle.
 $dotomata:card-art Make a portrait and bust for knight.
 $dotomata:card-art Draw a battle scene for backgrounds/forest_path.
 ```
@@ -130,7 +131,7 @@ Then run `$dotomata:sprite knight` in Codex or `/dotomata:sprite knight` in Clau
 |---|---|
 | `knight_sheet.png` | Transparent sprite sheet: one row per action, one cell per frame. |
 | `knight_mask.png` | White silhouette of the same layout, for hit flashes and tints. |
-| `knight_motion.json` | Cell size, foot point, and per action the frame positions, frame time and strike frame. |
+| `knight_motion.json` | Cell size, foot point, frame positions, timing, strike frames and any expression overlays. |
 | `knight_preview.gif`, `knight_zoom.png` | Previews. |
 | `knight_report.json` | Height, colours, hand-fixed and newly drawn cells, generations used, check results. |
 
@@ -138,7 +139,13 @@ Card art builds a full portrait and a square bust PNG. A background builds one P
 
 ## Play a sprite in Unity or on the web
 
-Keep `<id>_sheet.png` and `<id>_motion.json` together. Both players use the same frame coordinates, timing and foot point. Try [Dewdrop](https://github.com/zeikar/dotomata/tree/main/examples/dewdrop), a slime with five actions, or [Penny](https://github.com/zeikar/dotomata/tree/main/examples/penny), a postal knight with six actions including a shield bash and a guard stance.
+Keep `<id>_sheet.png` and `<id>_motion.json` together. Both players use the same frame coordinates, timing and foot point.
+
+| Sample files | Character | Actions | Web demo |
+|---|---|---:|---|
+| [Dewdrop](https://github.com/zeikar/dotomata/tree/main/examples/dewdrop) | Slime | 5 | [Play Dewdrop](https://zeikar.dev/dotomata/#dewdrop) |
+| [Penny](https://github.com/zeikar/dotomata/tree/main/examples/penny) | Postal knight | 8 | [Play Penny](https://zeikar.dev/dotomata/#penny) |
+| [Lumi](https://github.com/zeikar/dotomata/tree/main/examples/lumi) | Forest archer | 7 | [Play Lumi](https://zeikar.dev/dotomata/#lumi) |
 
 **[Unity 6](https://github.com/zeikar/dotomata/tree/main/unity)** — Install the package from this Git URL in Package Manager.
 
@@ -148,7 +155,9 @@ https://github.com/zeikar/dotomata.git?path=/unity
 
 Copy the pair into `Assets/Dotomata/<id>/`. Select the sheet, choose **Assets → dotomata → Create Player** and press Play. The package slices the sheet and plays it on a `SpriteRenderer`.
 
-**[Web demo](https://zeikar.dev/dotomata/)** — Watch either character blink during **Idle**, or try [Penny](https://zeikar.dev/dotomata/#penny) and choose **Attack**. Click a frame to pause on that pose. Drop your own pair onto the page or use **Open files**. Both files stay in your browser.
+**[Web demo](https://zeikar.dev/dotomata/)** — Compare **Walk** and **Run** on Penny or Lumi. Both blink without breaking stride. Choose **Attack** to see Penny bash with her shield or Lumi draw her bow. Click a frame to pause on that pose. Drop your own pair onto the page or use **Open files**. Both files stay in your browser.
+
+The web and Unity players reuse a crop of the blink pose. The build records [where the eyes go in each frame](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md#expression-overlays). Only the player chooses when to blink, so rebuilding the same source gives the same output.
 
 See the [web example](https://github.com/zeikar/dotomata/tree/main/examples/web) to run it locally or embed the [JavaScript module](https://github.com/zeikar/dotomata/blob/main/examples/web/dotomata.js) in your own page without a framework.
 
@@ -160,4 +169,4 @@ See the [web example](https://github.com/zeikar/dotomata/tree/main/examples/web)
 
 ## License
 
-The code, docs and both samples in `examples/dewdrop/` and `examples/penny/` are [MIT](https://github.com/zeikar/dotomata/blob/main/LICENSE). The example art in `docs/images/` shows characters from the author's own game in development and is not covered by the MIT license.
+The code, docs and sample sprites for Dewdrop, Penny and Lumi are [MIT](https://github.com/zeikar/dotomata/blob/main/LICENSE). The example art in `docs/images/` shows characters from the author's own game in development and is not covered by the MIT license.

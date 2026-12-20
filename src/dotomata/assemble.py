@@ -27,6 +27,7 @@ class Action:
     frame_ms: int
     strike_frame: int      # -1 when the action has no strike
     airborne: set[int]
+    overlay_part: str | None = None
 
 
 def motion_source(ctx: Context, unit: Unit) -> Unit:
@@ -91,7 +92,11 @@ def resolve_action(ctx: Context, name: str, tname: str, rig_name: str, ov: dict,
     air = set(airborne)
     if any(not 0 <= i < len(frames) for i in air):
         raise SpriteError(f"{what}: airborne frames {sorted(air)} for '{name}' are out of range")
-    return Action(name, tname, frames, int(frame_ms), int(strike), air)
+    part = template.get("overlay_part")
+    if part is not None and (not isinstance(part, str) or part not in ctx.project["rigs"][rig_name]["parts"]
+                             or len(frames) != 1 or "replace" in frames[0] or part not in frames[0].get("swap", {})):
+        raise SpriteError(f"{what}: {name} overlay_part must name a rig part swapped in a single frame")
+    return Action(name, tname, frames, int(frame_ms), int(strike), air, part)
 
 
 def _merge_frame(frame: dict, patch: dict, what: str) -> None:

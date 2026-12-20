@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from . import checks
-from .assemble import Assembled, assemble_unit, measure_height, stand_anchor
+from .assemble import Assembled, action_anchor, assemble_unit, measure_height, stand_anchor, total_offsets
 from .common import (Context, SpriteError, Unit, json_bytes, list_units, load_unit, opaque, parse_hex, read_json,
                      render_rgba, unit_paths_by_id, write_new)
 from .imaging import flatten, gif_bytes, png_bytes, same_png, zoom
@@ -48,6 +48,77 @@ def reference_height(ctx: Context, unit: Unit) -> tuple[int, str]:
     return int(read_json(report)["height"]), f"reference unit {ref}"
 
 
+def _unique_patch(drawing: np.ndarray, patch: np.ndarray) -> tuple[int, int] | None:
+    """A replacement drawing can move the face inside the part's own grid."""
+    h, w = patch.shape
+    rows, cols = drawing.shape
+    match = None
+    for y, x in np.argwhere(drawing[:rows - h + 1, :cols - w + 1] == patch[0, 0]):
+        if np.array_equal(drawing[y:y+h, x:x+w], patch):
+            if match is not None:
+                return None
+            match = int(x), int(y)
+    return match
+
+
+def _overlay(ctx: Context, unit: Unit, art: Art, source: Assembled, assembled: list[Assembled],
+             actions: list[dict]) -> dict | None:
+    """Reuse a crop of a one-frame expression only where the original pixels are still visible."""
+    part = source.action.overlay_part
+    rig = ctx.project["rigs"][art.rig_name]
+    kind = ctx.project["kinds"][unit.kind]
+    idle = next((a for a in assembled if a.action.name == "idle"), None)
+    if idle is None or "replace" in idle.action.frames[0]:
+        return None
+
+    def drawing(frame: dict) -> np.ndarray | None:
+        swap = frame.get("swap", {}).get(part)
+        return art.swaps[f"{part}@{swap}"] if swap else art.layers.get(part)
+
+    base = drawing(idle.action.frames[0])
+    variant = drawing(source.action.frames[0])
+    if base is None or variant is None or not np.array_equal(opaque(base), opaque(variant)):
+        return None
+    ys, xs = np.nonzero(base != variant)
+    if not len(xs) or np.count_nonzero(idle.frames[0] != source.frames[0]) != len(xs):
+        return None
+    x, y = int(xs.min()), int(ys.min())
+    w, h = int(xs.max()) + 1 - x, int(ys.max()) + 1 - y
+    original = base[y:y+h, x:x+w]
+    # Include one cell of context so a single pupil or lip is not mistaken for a nearby dot.
+    left, top = max(0, x - 1), max(0, y - 1)
+    patch = base[top:y+h+1, left:x+w+1]
+    fx, fy = art.joints["foot"]
+    positions = []
+    crop = None
+    for target, action in zip(assembled, actions):
+        if target.action.name not in ("idle", "walk", "run"):
+            continue
+        ax, ay = action_anchor(ctx, target.action.name, kind, rig, unit.id)
+        for i, frame in enumerate(target.action.frames):
+            if "replace" in frame:
+                continue
+            layer = drawing(frame)
+            if layer is None:
+                continue
+            dx, dy = total_offsets(rig, frame.get("offsets", {}), unit.id)[part]
+            tx, ty = ax - fx + dx + x, ay - fy + dy + y
+            if layer is not base:
+                match = _unique_patch(layer, patch)
+                if match is None:
+                    continue
+                tx += match[0] - left
+                ty += match[1] - top
+            if not np.array_equal(target.frames[i][ty:ty+h, tx:tx+w], original):
+                continue
+            if target is idle and i == 0:
+                if not np.array_equal(source.frames[0][ty:ty+h, tx:tx+w], variant[y:y+h, x:x+w]):
+                    return None
+                crop = {"x": tx, "y": ty, "width": w, "height": h}
+            positions.append({"frame": action["frames"][i]["name"], "x": tx, "y": ty})
+    return {**crop, "positions": positions} if crop else None
+
+
 def render_outputs(ctx: Context, unit: Unit, art: Art | None = None,
                    assembled: list[Assembled] | None = None) -> tuple[dict[str, bytes], list]:
     """Builds every output in memory. Returns ({file name: bytes}, check results)."""
@@ -74,6 +145,12 @@ def render_outputs(ctx: Context, unit: Unit, art: Art | None = None,
         # The template names the kind of big action, so a consumer can pick a sound or effect by it.
         motion_actions.append({"name": a.action.name, "template": a.action.template, "frame_ms": a.action.frame_ms,
                                "strike_frame": a.action.strike_frame, "frames": frames_json})
+
+    for a, action in zip(assembled, motion_actions):
+        if a.action.overlay_part:
+            overlay = _overlay(ctx, unit, art, a, assembled, motion_actions)
+            if overlay:
+                action["overlay"] = overlay
 
     measured = measure_height(ctx, unit, art, assembled)
     ref_value, ref_source = reference_height(ctx, unit)
@@ -102,13 +179,13 @@ def render_outputs(ctx: Context, unit: Unit, art: Art | None = None,
 
     gif_frames, durations = [], []
     for a in assembled:
-        repeats = preview["gif_idle_loops"] if a.action.name == "idle" else 1
+        loops = a.action.name in ("idle", "walk", "run")
+        repeats = preview["gif_idle_loops"] if loops else 1
+        hold = 0 if loops or a.action.name == "blink" else preview["gif_hold_last_ms"]
         for _ in range(repeats):
             for i, frame in enumerate(a.frames):
                 gif_frames.append(flatten(zoom(render_rgba(frame, art.palette), preview["gif_scale"]), bg))
-                # idle loops and a blink sits between idle loops: neither pauses on its last frame.
-                hold = preview["gif_hold_last_ms"] if i == len(a.frames) - 1 and a.action.name not in ("idle", "blink") else 0
-                durations.append(a.action.frame_ms + hold)
+                durations.append(a.action.frame_ms + (hold if i == len(a.frames) - 1 else 0))
 
     motion = {
         "unit": uid,

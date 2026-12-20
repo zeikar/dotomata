@@ -3,7 +3,7 @@
 Everything runs on small fixed inputs in a temp tree, with default_config.json
 as the base config. No image is ever generated: a fake codex
 (selftest_data/fake_codex.py) stands in. The card art, background and
---from-art cases are in selftest_art.py, the beast, flyer and bow cases in
+--from-art cases are in selftest_art.py, the beast, flyer, bow and movement cases in
 selftest_rigs.py.
 """
 

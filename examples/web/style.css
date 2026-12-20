@@ -130,6 +130,10 @@ h2::first-letter { text-transform: uppercase; }
 #actions button[aria-pressed="true"], #play { background-color: var(--blue); color: white; }
 @media (hover: hover) { #actions button[aria-pressed="true"]:hover, #play:hover { background-color: #2951c3; } }
 #actions svg { width: 22px; height: 22px; }
+@media (min-width: 941px) {
+  #actions:has(> :nth-child(7)) { flex: 1; gap: 8px; }
+  #actions:has(> :nth-child(7)) button { flex: auto; gap: 5px; padding: 0; }
+}
 .timeline { border-top: 1px solid var(--line); padding: 20px 0 22px; }
 .transport { gap: 5px; }
 .transport button { width: 36px; height: 40px; }
@@ -160,6 +164,7 @@ h2::first-letter { text-transform: uppercase; }
   border: 1.5px solid var(--ink);
 }
 #frames canvas { width: 100%; height: 100%; object-fit: contain; }
+#frames:has(> :nth-child(8)) button { flex-shrink: 1; min-width: 28px; }
 .timing { gap: 16px; }
 #speed {
   font-size: 14px;
@@ -207,6 +212,7 @@ code { font: 600 13px var(--mono); color: #324463; }
   #details { margin: 0; }
 }
 @media (max-width: 800px) {
+  #actions:has(> :nth-child(7)) button { flex: 1 0 20%; }
   .timeline { display: grid; grid-template-columns: 1fr auto auto; padding: 10px 0 16px; gap: 12px; }
   #frames { grid-column: 1 / -1; grid-row: 1; }
   .timing { justify-content: flex-end; }
@@ -225,10 +231,10 @@ code { font: 600 13px var(--mono); color: #324463; }
   #open svg { width: 18px; }
   #player { border-width: 2px; border-radius: 14px; box-shadow: 0 4px var(--ink); }
   #stage { height: clamp(264px, 36svh, 320px); background-position: 45% center; }
-  .tools { inset: 12px 12px auto; gap: 8px; }
+  .tools { inset: 12px 12px auto; gap: 6px; }
   .tools button { width: 36px; height: 36px; }
-  #samples button { font-size: 13px; padding: 0 8px; gap: 5px; }
-  #samples svg { width: 22px; height: 20px; }
+  #samples button { font-size: 13px; padding: 0 6px; gap: 3px; white-space: nowrap; }
+  #samples svg { width: 20px; height: 18px; }
   .panel { padding: 0 12px; border-top-width: 2px; }
   h2 { font-size: 21px; }
   #actions { gap: 7px; }
@@ -247,12 +253,20 @@ code { font: 600 13px var(--mono); color: #324463; }
   h1 img { width: 28px; }
   .wordmark { width: 98px; }
   .github svg, #open svg { display: none; }
+  .tools { gap: 5px; }
+  #samples button { padding: 0 4px; }
+  #samples svg { width: 18px; }
   #details { font-size: 11px; }
+  #frames:has(> :nth-child(8)) { gap: 4px; }
+  #frames:has(> :nth-child(8)) button { padding: 2px; }
   .timeline { gap: 8px; }
   .transport button { width: 32px; }
 }
+@media (max-width: 374px) {
+  #samples svg { display: none; }
+}
 @media (max-width: 359px) {
-  #duration, #samples svg { display: none; }
-  .tools, #actions, #frames { gap: 5px; }
+  #duration { display: none; }
+  #actions, #frames { gap: 5px; }
   #actions button { font-size: 10px; }
 }

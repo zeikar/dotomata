@@ -7,6 +7,7 @@ on:
       - examples/web/**
       - examples/dewdrop/**
       - examples/penny/**
+      - examples/lumi/**
       - docs/images/social-preview.png
       - .github/workflows/pages.yml
   workflow_dispatch:
@@ -32,7 +33,7 @@ jobs:
       - uses: actions/configure-pages@v6
       - name: Stage the web player and sample sprites
         run: |
-          for sample in dewdrop penny; do
+          for sample in dewdrop penny lumi; do
             mkdir -p "_site/$sample"
             cp "examples/$sample/$sample"_{motion.json,sheet.png} "_site/$sample/"
           done
@@ -40,7 +41,7 @@ jobs:
           cp docs/images/social-preview.png _site/og.png
           # The player is published one level above its location in examples/,
           # so only the sample paths move.
-          sed -E 's#\.\./(dewdrop|penny)/#./\1/#g' examples/web/index.html > _site/index.html
+          sed -E 's#\.\./(dewdrop|penny|lumi)/#./\1/#g' examples/web/index.html > _site/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

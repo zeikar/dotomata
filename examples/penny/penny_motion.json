@@ -4,8 +4,8 @@
   "sheet": "penny_sheet.png",
   "mask": "penny_mask.png",
   "sheet_size": {
-    "width": 768,
-    "height": 576
+    "width": 1024,
+    "height": 768
   },
   "cell": {
     "width": 128,
@@ -56,6 +56,210 @@
           "x": 0,
           "y": 96
         }
+      ],
+      "overlay": {
+        "x": 57,
+        "y": 36,
+        "width": 7,
+        "height": 6,
+        "positions": [
+          {
+            "frame": "penny_idle_0",
+            "x": 57,
+            "y": 36
+          },
+          {
+            "frame": "penny_idle_1",
+            "x": 57,
+            "y": 37
+          },
+          {
+            "frame": "penny_idle_2",
+            "x": 57,
+            "y": 38
+          },
+          {
+            "frame": "penny_idle_3",
+            "x": 57,
+            "y": 37
+          },
+          {
+            "frame": "penny_walk_0",
+            "x": 57,
+            "y": 36
+          },
+          {
+            "frame": "penny_walk_1",
+            "x": 57,
+            "y": 38
+          },
+          {
+            "frame": "penny_walk_2",
+            "x": 57,
+            "y": 36
+          },
+          {
+            "frame": "penny_walk_3",
+            "x": 57,
+            "y": 35
+          },
+          {
+            "frame": "penny_walk_4",
+            "x": 57,
+            "y": 36
+          },
+          {
+            "frame": "penny_walk_5",
+            "x": 57,
+            "y": 38
+          },
+          {
+            "frame": "penny_walk_6",
+            "x": 57,
+            "y": 36
+          },
+          {
+            "frame": "penny_walk_7",
+            "x": 57,
+            "y": 35
+          },
+          {
+            "frame": "penny_run_0",
+            "x": 64,
+            "y": 36
+          },
+          {
+            "frame": "penny_run_1",
+            "x": 64,
+            "y": 39
+          },
+          {
+            "frame": "penny_run_2",
+            "x": 64,
+            "y": 36
+          },
+          {
+            "frame": "penny_run_3",
+            "x": 64,
+            "y": 33
+          },
+          {
+            "frame": "penny_run_4",
+            "x": 64,
+            "y": 36
+          },
+          {
+            "frame": "penny_run_5",
+            "x": 64,
+            "y": 39
+          },
+          {
+            "frame": "penny_run_6",
+            "x": 64,
+            "y": 36
+          },
+          {
+            "frame": "penny_run_7",
+            "x": 64,
+            "y": 33
+          }
+        ]
+      }
+    },
+    {
+      "name": "walk",
+      "template": "humanoid_walk",
+      "frame_ms": 110,
+      "strike_frame": -1,
+      "frames": [
+        {
+          "name": "penny_walk_0",
+          "x": 0,
+          "y": 192
+        },
+        {
+          "name": "penny_walk_1",
+          "x": 128,
+          "y": 192
+        },
+        {
+          "name": "penny_walk_2",
+          "x": 256,
+          "y": 192
+        },
+        {
+          "name": "penny_walk_3",
+          "x": 384,
+          "y": 192
+        },
+        {
+          "name": "penny_walk_4",
+          "x": 512,
+          "y": 192
+        },
+        {
+          "name": "penny_walk_5",
+          "x": 640,
+          "y": 192
+        },
+        {
+          "name": "penny_walk_6",
+          "x": 768,
+          "y": 192
+        },
+        {
+          "name": "penny_walk_7",
+          "x": 896,
+          "y": 192
+        }
+      ]
+    },
+    {
+      "name": "run",
+      "template": "humanoid_run",
+      "frame_ms": 70,
+      "strike_frame": -1,
+      "frames": [
+        {
+          "name": "penny_run_0",
+          "x": 0,
+          "y": 288
+        },
+        {
+          "name": "penny_run_1",
+          "x": 128,
+          "y": 288
+        },
+        {
+          "name": "penny_run_2",
+          "x": 256,
+          "y": 288
+        },
+        {
+          "name": "penny_run_3",
+          "x": 384,
+          "y": 288
+        },
+        {
+          "name": "penny_run_4",
+          "x": 512,
+          "y": 288
+        },
+        {
+          "name": "penny_run_5",
+          "x": 640,
+          "y": 288
+        },
+        {
+          "name": "penny_run_6",
+          "x": 768,
+          "y": 288
+        },
+        {
+          "name": "penny_run_7",
+          "x": 896,
+          "y": 288
+        }
       ]
     },
     {
@@ -67,32 +271,32 @@
         {
           "name": "penny_attack_0",
           "x": 0,
-          "y": 192
+          "y": 384
         },
         {
           "name": "penny_attack_1",
           "x": 128,
-          "y": 192
+          "y": 384
         },
         {
           "name": "penny_attack_2",
           "x": 256,
-          "y": 192
+          "y": 384
         },
         {
           "name": "penny_attack_3",
           "x": 384,
-          "y": 192
+          "y": 384
         },
         {
           "name": "penny_attack_4",
           "x": 512,
-          "y": 192
+          "y": 384
         },
         {
           "name": "penny_attack_5",
           "x": 640,
-          "y": 192
+          "y": 384
         }
       ]
     },
@@ -105,12 +309,12 @@
         {
           "name": "penny_hit_0",
           "x": 0,
-          "y": 288
+          "y": 480
         },
         {
           "name": "penny_hit_1",
           "x": 128,
-          "y": 288
+          "y": 480
         }
       ]
     },
@@ -123,12 +327,12 @@
         {
           "name": "penny_guard_0",
           "x": 0,
-          "y": 384
+          "y": 576
         },
         {
           "name": "penny_guard_1",
           "x": 128,
-          "y": 384
+          "y": 576
         }
       ]
     },
@@ -141,7 +345,7 @@
         {
           "name": "penny_down_0",
           "x": 0,
-          "y": 480
+          "y": 672
         }
       ]
     }

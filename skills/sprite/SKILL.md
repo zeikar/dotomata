@@ -11,7 +11,8 @@ Read the execution instructions for your host, [Codex](../references/codex.md) o
 ## Start or resume
 
 - Identify the unit path under the configured source folder. For a new unit agree on its kind, rig, attack, equipment, colours, signature feature and any references. Start at segment 1, which writes `unit.json`. Preserve the design when adding sprite keys to a card-only unit.
-- For an existing unit run `DOTOMATA checkpoint <unit>`. Follow `approved` to the first unfinished segment. A new approval of 1 voids the old approvals of 2 and 3. If complete, ask what to redo. Review pending results before generating more.
+- For an existing unit run `DOTOMATA checkpoint <unit>`. Follow `approved` to the first unfinished segment. A new approval of 1 voids the old approvals of 2 and 3. If complete, ask what to redo unless the user already specified the revision. Review pending results before generating more.
+- Include [walking or running](../../docs/sprites.md#walking-and-running) only when requested for a humanoid. Pass the requested cycles to the artist. Adding them to a finished unit is a segment 3 revision.
 - A palette swap only needs segment 3 and checkpoint 3. Skip both prior requirements and show its GIF beside the base unit's GIF.
 
 ## Running one segment

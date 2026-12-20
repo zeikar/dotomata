@@ -21,6 +21,8 @@ namespace Dotomata.Tests
           ]}";
 
         const string Root = "Assets/Dotomata";
+        const string Overlay = @"""overlay"":{""x"":2,""y"":3,""width"":3,""height"":2,
+            ""positions"":[{""frame"":""test_idle_0"",""x"":4,""y"":2}]},";
         string dir;
         bool createdRoot;
 
@@ -70,6 +72,7 @@ namespace Dotomata.Tests
                 Assert.That(set.GetClip("idle").frames[0].rect, Is.EqualTo(new Rect(0, 8, 8, 8)));
                 var blink = set.GetClip("blink");
                 Assert.That(blink.frameMs, Is.EqualTo(120));
+                Assert.That(blink.overlay, Is.Null);
                 Assert.That(blink.frames[0].pivot, Is.EqualTo(new Vector2(3, 1)));
                 Assert.That(blink.frames[0].rect, Is.EqualTo(new Rect(8, 0, 8, 8)));
             }
@@ -83,6 +86,30 @@ namespace Dotomata.Tests
             Assert.That(changed.frameMs, Is.EqualTo(90));
             Assert.That(changed.frames[0].rect, Is.EqualTo(new Rect(0, 0, 8, 8)));
             Assert.That(GlobalObjectId.GetGlobalObjectIdSlow(changed.frames[0]), Is.EqualTo(id));
+        }
+
+        [Test]
+        public void OverlayUsesCellLocalCoordinatesAndKeepsTheFullPose()
+        {
+            Import(Table.Replace(@"""frame_ms"":120", Overlay + @"""frame_ms"":120"), "test_sheet.png", "test_mask.png");
+            var motion = AssetDatabase.LoadAssetAtPath<DotomataMotion>(dir + "/test_sheet.png");
+            var blink = motion.GetClip("blink");
+            Assert.That(blink.frames[0].rect, Is.EqualTo(new Rect(8, 0, 8, 8)));
+            Assert.That(blink.overlay.rect, Is.EqualTo(new Rect(10, 3, 3, 2)));
+            Assert.That(blink.overlay.pivot, Is.EqualTo(new Vector2(0, 2)));
+            Assert.That(blink.positions[0].frame, Is.SameAs(motion.GetClip("idle").frames[0]));
+            Assert.That(blink.positions[0].offset, Is.EqualTo(new Vector2(1, 5) / 100f));
+            var mask = AssetDatabase.LoadAssetAtPath<DotomataMotion>(dir + "/test_mask.png");
+            Assert.That(mask.GetClip("blink").overlay, Is.Null);
+        }
+
+        [Test]
+        public void OutOfBoundsOverlayIsRejected()
+        {
+            LogAssert.Expect(LogType.Error, new Regex("Invalid overlay in '.*test_motion.json' for 'blink'"));
+            var bad = Overlay.Replace(@"""x"":4", @"""x"":6");
+            Import(Table.Replace(@"""frame_ms"":120", bad + @"""frame_ms"":120"), "test_sheet.png");
+            Assert.That(AssetDatabase.LoadAssetAtPath<DotomataMotion>(dir + "/test_sheet.png"), Is.Null);
         }
 
         [Test]

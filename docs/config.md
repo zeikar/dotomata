@@ -59,12 +59,14 @@ Bigger cells cost more texture memory; the cell has to hold the farthest a big a
 
 | Key | Default | Meaning |
 |---|---|---|
-| `action_order` | `idle, blink, attack, hit, guard, down` | Row order of the actions in the sheet and the motion JSON. An action a unit does not have is skipped; an action a unit lists that is not here is an error (an older config needs `blink` added here, in `frames` and as templates to use it). |
-| `frames` | idle 4, blink 1, attack 6, hit 2, guard 2, down 1 | Required frame count per action. A template (with the unit's overrides) must have exactly this many. |
-| `required_actions` | per rig | Actions every unit of that rig must have. `guard` (for units with a shield) and `blink` are optional everywhere. |
+| `action_order` | `idle, blink, walk, run, attack, hit, guard, down` | Row order in the sheet and motion JSON. Missing actions are skipped. An action a unit lists that is absent here is an error. |
+| `frames` | idle 4, blink 1, walk 8, run 8, attack 6, hit 2, guard 2, down 1 | Required frame count per action. A template (with the unit's overrides) must have exactly this many. |
+| `required_actions` | per rig | Actions every unit of that rig must have. `blink`, `guard` and the humanoid [walk and run](sprites.md#walking-and-running) are optional. |
 | `strike_actions` | `["attack"]` | Actions that have a strike frame (the frame where the hit lands). Other actions must have none. |
 | `max_windup_frames` | `2` | A strike frame must be `0..max_windup_frames`, so the hit lands quickly. |
 | `feet_exempt_actions` | `["down"]` | Actions whose frames are not held to the foot row (a fallen pose), and whose frames a flyer draws on the ground foot point. |
+
+To use a newer action in an existing project, run `dotomata init` in a separate directory. Merge just that action's entries in `action_order`, `frames` and `templates` into your config. Existing units keep their layout until you add the action to their `unit.json`.
 
 ## `palette`
 
@@ -117,8 +119,8 @@ The categories a hand fix in `fixes.json` may use. The report counts fixed cells
 |---|---|---|
 | `zoom` | `4` | Enlargement of `*_zoom.png` previews and of `fixed_edit.png`. `convert_zoom.png` and `fixed_zoom.png` are enlarged further when needed, until their longer side reaches 600 px, and carry cell numbers. |
 | `gif_scale` | `3` | Enlargement of `<id>_preview.gif`. |
-| `gif_idle_loops` | `2` | How many times the idle plays before the other actions in the GIF. |
-| `gif_hold_last_ms` | `280` | Extra time (ms) on the last frame of every non-idle action in the GIF. |
+| `gif_idle_loops` | `2` | How many times each of `idle`, `walk` and `run` plays in the GIF. |
+| `gif_hold_last_ms` | `280` | Extra time (ms) on the last frame of each action except `idle`, `blink`, `walk` and `run`. |
 | `background` | `#2b2b33` | Background of previews and comparison sheets. |
 | `batch_sheet_height` | `512` | Height (image px) each candidate is shown at on a sprite batch's comparison sheet. |
 
@@ -209,5 +211,7 @@ Default rigs: `humanoid`, `slime`, `beast`, `flyer`, `silhouette`.
 ## `templates`
 
 Motion templates. Each has `action` (the action it is for), `rig`, optional `frame_ms`, optional `strike_frame` (for strike actions) and `frames`: a list of frames, each with any of `offsets` (`{layer or "root": [dx, dy]}` in art px), `swap` (`{layer: name}`, drawn from the unit's `swaps`) and `replace` (the name of a whole-figure variant). See [the template list](sprites.md#templates).
+
+On a single-frame expression, `overlay_part` names the rig part swapped in that frame. The default blink templates use `head` for humanoids and beasts, `body` for slimes and `torso` for flyers. To enable [expression overlays](sprites.md#expression-overlays) in an older project, add the matching `overlay_part` to its blink template and rebuild the unit. Omitting it keeps the original full-frame action only.
 
 Change a template only when you mean to change every unit that uses it; put a difference one unit needs in that unit's `overrides`.

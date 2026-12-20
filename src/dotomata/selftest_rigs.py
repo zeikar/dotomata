@@ -1,19 +1,21 @@
-"""Selftest cases for the beast and flyer rigs and the humanoid bow layer.
+"""Selftest cases for the beast and flyer rigs, humanoid bow and movement.
 They use the real rigs and templates from the default config on small fixed grids, like the tiny humanoid and
 slime cases in selftest.py."""
 
 from __future__ import annotations
 
 import copy
+import io
 import json
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageSequence
 
-from .assemble import compose_frame, resolve_action, stand_anchor
-from .common import Context, json_bytes
-from .parts import Art
+from .assemble import assemble_unit, compose_frame, resolve_action, stand_anchor
+from .build import render_outputs
+from .common import Context, json_bytes, load_unit
+from .parts import Art, load_art
 from .selftest import as_rows, expect, expect_error, run_cli, tiny_project, write_project
 
 PALETTE = {"a": "#c0a080", "b": "#606870", "c": "#d0d8e0", "d": "#8a5030", "e": "#303438", "g": "#e8dcc4"}
@@ -145,6 +147,90 @@ def rig_actions(rig: str) -> dict:
     return {a: f"{rig}_{a}" for a in ("idle", "attack", "hit", "down")}
 
 
+def test_humanoid_movement(tmp: Path, real: dict) -> None:
+    ctx = Context(tmp, copy.deepcopy(real))
+    kind = ctx.project["kinds"]["humanoid"]
+    kind.update(cell=[32, 24], height=9, foot=[12, 20])
+    actions = {"idle": "humanoid_idle", "attack": "sword_slash", "hit": "humanoid_hit", "down": "humanoid_down"}
+    # A single foot pixel marks which leg drawing made it into each frame.
+    markers = {"walk": "g", "run": "d"}
+    swaps = {f"legs@{name}{i}": ["........"] * 8 + ["." * i + colour + "." * (7 - i)]
+             for name, colour in markers.items() for i in range(8)}
+    write_unit(tmp, "walker", "humanoid", ["...aa..."] * 2 + ["..ebbe.."] * 2 + ["..g..g.."] * 5,
+               ["...hh..."] * 2 + ["..bttf.."] * 2 + ["..l..l.."] * 5,
+               {"neck": [3, 1], "shoulder": [4, 2], "hand": [5, 3], "hip": [3, 3], "foot": [3, 8]},
+               actions, ["bbbaa"], [2, 0], swaps)
+    unit = load_unit(ctx, "walker")
+    art = load_art(ctx, unit)
+    base = assemble_unit(ctx, unit, art)
+    expect([a.action.name for a in base] == ["idle", "attack", "hit", "down"], "movement must be optional")
+
+    unit.data["actions"].update(walk="humanoid_walk", run="humanoid_run")
+    unit.data["airborne"] = {"run": [3, 7]}
+    assembled = assemble_unit(ctx, unit, art)
+    by_name = {a.action.name: a for a in assembled}
+    left = kind["foot"][0] - art.joints["foot"][0]
+    for name, ms, feet in (("walk", 110, [20] * 8), ("run", 70, [20, 20, 20, 16] * 2)):
+        a = by_name[name]
+        expect((len(a.frames), a.action.frame_ms, a.action.strike_frame) == (8, ms, -1), f"{name} timing")
+        expect(a.foot_bottoms == feet, f"{name} foot rows {a.foot_bottoms}")
+        expect(all(frame[feet[i], left + i] == markers[name] for i, frame in enumerate(a.frames)), f"{name} leg swaps")
+    files, checks = render_outputs(ctx, unit, art, assembled)
+    expect(all(ok for _, ok, _ in checks), f"movement checks {checks}")
+    with Image.open(io.BytesIO(files["walker_preview.gif"])) as gif:
+        durations = [frame.info["duration"] for frame in ImageSequence.Iterator(gif)]
+    loops = ctx.project["preview"]["gif_idle_loops"]
+    start = len(by_name["idle"].frames) * loops
+    movement = [110] * (8 * loops) + [70] * (8 * loops)
+    expect(durations[start:start + len(movement)] == movement,
+           f"movement GIF should loop without a hold: {durations}")
+
+
+def test_face_overlays(tmp: Path, real: dict) -> None:
+    ctx = Context(tmp, copy.deepcopy(real))
+    p = ctx.project
+    p["kinds"]["humanoid"].update(cell=[32, 24], height=8, foot=[12, 20])
+    p["required_actions"]["humanoid"] = ["idle"]
+    p["action_order"].append("smile")
+    p["frames"].update(walk=4, smile=1)
+    p["templates"]["smile"] = {"action": "smile", "rig": "humanoid", "overlay_part": "head",
+                                "frames": [{"swap": {"head": "happy"}}]}
+    p["templates"]["step"] = {"action": "walk", "rig": "humanoid", "frames": [
+        {"offsets": {"torso": [1, 1], "head": [1, 0]}},
+        {"swap": {"head": "wind"}, "offsets": {"head": [-1, 0]}},
+        {"swap": {"head": "twins"}}, {"swap": {"head": "hidden"}}]}
+    actions = {"idle": "humanoid_idle", "walk": "step", "blink": "humanoid_blink", "smile": "smile"}
+    head = [".aaa....", ".aca....", ".aaa....", ".ada...."]
+    swaps = {"blink": [head[0], ".aea....", *head[2:]], "happy": [*head[:3], ".aga...."],
+             "wind": [".." + r[:-2] for r in head], "twins": [r[:4] * 2 for r in head],
+             "hidden": [head[0], ".aaa....", *head[2:]]}
+    write_unit(tmp, "face", "humanoid", head + [".bbb...."] * 2 + [".g.g...."] * 2,
+               [".hhh...."] * 4 + [".ttt...."] * 2 + [".l.l...."] * 2,
+               {"neck": [2, 3], "shoulder": [2, 4], "hand": [3, 5], "hip": [2, 5], "foot": [2, 7]},
+               actions, ["bbbaa"], [2, 0], {"head@" + k: v + ["........"] * 4 for k, v in swaps.items()})
+    unit = load_unit(ctx, "face")
+    files, checks = render_outputs(ctx, unit)
+    expect(all(ok for _, ok, _ in checks), f"overlay checks {checks}")
+    clips = {a["name"]: a for a in json.loads(files["face_motion.json"])["actions"]}
+    for name, y in (("blink", 14), ("smile", 16)):
+        patch = clips[name].get("overlay")
+        expect(patch and (patch["x"], patch["y"], patch["width"], patch["height"]) == (12, y, 1, 1),
+               f"{name} crop {patch}")
+        targets = {v["frame"]: (v["x"], v["y"]) for v in patch["positions"]}
+        expect(targets["face_idle_2"] == (12, y + 2) and targets["face_walk_0"] == (14, y + 1)
+               and targets["face_walk_1"] == (13, y), f"{name} did not follow the face: {targets}")
+        expect("face_walk_2" not in targets, f"ambiguous {name} on a swapped head")
+        if name == "blink":
+            expect("face_walk_3" not in targets, "covered eyes")
+    p["templates"]["humanoid_blink"]["overlay_part"] = "legs"
+    expect_error(lambda: assemble_unit(ctx, unit, load_art(ctx, unit)), "overlay_part")
+    del p["templates"]["humanoid_blink"]["overlay_part"]
+    del p["templates"]["smile"]["overlay_part"]
+    legacy, _ = render_outputs(ctx, unit)
+    expect(all(legacy[f] == data for f, data in files.items() if f != "face_motion.json")
+           and b'"overlay"' not in legacy["face_motion.json"], "only the new motion JSON should change")
+
+
 def test_rig_builds(tmp: Path, real: dict) -> None:
     root = tmp / "rigs"
     project = tiny_project(real)
@@ -209,6 +295,10 @@ def test_rig_builds(tmp: Path, real: dict) -> None:
 
 
 TESTS = [
+    ("rigs: eye and mouth overlays, moving heads, ambiguous and covered poses",
+     lambda real_ctx, tmp: test_face_overlays(tmp, real_ctx.project)),
+    ("rigs: optional humanoid walk and run, leg swaps, foot contact and GIF timing",
+     lambda real_ctx, tmp: test_humanoid_movement(tmp, real_ctx.project)),
     ("rigs: beast parts, draw order, breathing and attack template on a fixed grid",
      lambda real_ctx, tmp: test_beast_assembly(real_ctx)),
     ("rigs: flyer draw order, wing swaps and bob, humanoid bow under the front hand and out of the height",

@@ -31,7 +31,7 @@
       "license": "https://opensource.org/licenses/MIT",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
       "featureList": [
-        "Loop idle, attack, hit, guard and down animations, and hold the blink pose",
+        "Loop idle, walk, run, attack, hit, guard and down animations, and hold the blink pose",
         "Step frame by frame, with the strike frame marked",
         "Checkerboard background for transparent edges",
         "Preview your own sprite sheet PNG and motion JSON without uploading them"
@@ -119,6 +119,12 @@
             </svg>
             Penny
           </button>
+          <button value="lumi" data-sample="../lumi/lumi_motion.json">
+            <svg viewBox="13 12 56 48" aria-hidden="true">
+              <image href="../lumi/lumi_sheet.png"/>
+            </svg>
+            Lumi
+          </button>
         </div>
         <button id="grid" aria-label="Checkerboard background" aria-pressed="false" title="Toggle checkerboard">
           <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -192,6 +198,14 @@
   <svg class="blink" viewBox="0 0 16 16" aria-hidden="true">
     <path d="M1 8q7-10 14 0-7 10-14 0z" stroke-width="1.5"/>
     <circle class="solid" cx="8" cy="8" r="2.7"/>
+  </svg>
+  <svg class="walk" viewBox="0 0 16 16" aria-hidden="true">
+    <circle class="solid" cx="9" cy="2" r="1.6"/>
+    <path d="m3 8 1-2 4-1-1 4 3 2 1 4M8 5l2 3h3M7 9l-1 3-3 2" stroke-width="1.7"/>
+  </svg>
+  <svg class="run" viewBox="0 0 16 16" aria-hidden="true">
+    <circle class="solid" cx="12" cy="2" r="1.6"/>
+    <path d="m4 6 2-2 4 1-3 4 4 1 1 4M10 5l2 3 3-1M7 9l-3 3-3-1" stroke-width="1.7"/>
   </svg>
   <svg class="attack" viewBox="0 0 16 16" aria-hidden="true">
     <path d="M4.5 9.5 12 2h2v2l-7.5 7.5M3 8l5 5m-3-2-3 3" stroke-width="1.7"/>

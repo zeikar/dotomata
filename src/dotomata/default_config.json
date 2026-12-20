@@ -16,8 +16,8 @@
     "boss": {"cell": [128, 128], "height": 112, "foot": [60, 124], "reference_unit": null, "rig": "beast"}
   },
   "height_tolerance": 2,
-  "action_order": ["idle", "blink", "attack", "hit", "guard", "down"],
-  "frames": {"idle": 4, "blink": 1, "attack": 6, "hit": 2, "guard": 2, "down": 1},
+  "action_order": ["idle", "blink", "walk", "run", "attack", "hit", "guard", "down"],
+  "frames": {"idle": 4, "blink": 1, "walk": 8, "run": 8, "attack": 6, "hit": 2, "guard": 2, "down": 1},
   "required_actions": {
     "humanoid": ["idle", "attack", "hit", "down"],
     "slime": ["idle", "attack", "hit", "down"],
@@ -166,6 +166,7 @@
     "humanoid_blink": {
       "action": "blink",
       "rig": "humanoid",
+      "overlay_part": "head",
       "frame_ms": 120,
       "frames": [
         {"swap": {"head": "blink"}}
@@ -180,6 +181,36 @@
         {"offsets": {"torso": [0, 1]}},
         {"offsets": {"torso": [0, 2]}},
         {"offsets": {"torso": [0, 1]}}
+      ]
+    },
+    "humanoid_walk": {
+      "action": "walk",
+      "rig": "humanoid",
+      "frame_ms": 110,
+      "frames": [
+        {"swap": {"legs": "walk0"}, "offsets": {"front_arm": [-2, 0], "back_arm": [2, 0]}},
+        {"swap": {"legs": "walk1"}, "offsets": {"torso": [0, 2], "front_arm": [-1, 0], "back_arm": [1, 0]}},
+        {"swap": {"legs": "walk2"}},
+        {"swap": {"legs": "walk3"}, "offsets": {"torso": [0, -1], "front_arm": [1, 0], "back_arm": [-1, 0]}},
+        {"swap": {"legs": "walk4"}, "offsets": {"front_arm": [2, 0], "back_arm": [-2, 0]}},
+        {"swap": {"legs": "walk5"}, "offsets": {"torso": [0, 2], "front_arm": [1, 0], "back_arm": [-1, 0]}},
+        {"swap": {"legs": "walk6"}},
+        {"swap": {"legs": "walk7"}, "offsets": {"torso": [0, -1], "front_arm": [-1, 0], "back_arm": [1, 0]}}
+      ]
+    },
+    "humanoid_run": {
+      "action": "run",
+      "rig": "humanoid",
+      "frame_ms": 70,
+      "frames": [
+        {"swap": {"legs": "run0"}, "offsets": {"torso": [2, 0], "front_arm": [-3, 0], "back_arm": [3, 0]}},
+        {"swap": {"legs": "run1"}, "offsets": {"torso": [2, 3], "front_arm": [-2, 0], "back_arm": [2, 0]}},
+        {"swap": {"legs": "run2"}, "offsets": {"torso": [2, 0]}},
+        {"swap": {"legs": "run3"}, "offsets": {"root": [0, -4], "torso": [2, 1], "front_arm": [2, 0], "back_arm": [-2, 0]}},
+        {"swap": {"legs": "run4"}, "offsets": {"torso": [2, 0], "front_arm": [3, 0], "back_arm": [-3, 0]}},
+        {"swap": {"legs": "run5"}, "offsets": {"torso": [2, 3], "front_arm": [2, 0], "back_arm": [-2, 0]}},
+        {"swap": {"legs": "run6"}, "offsets": {"torso": [2, 0]}},
+        {"swap": {"legs": "run7"}, "offsets": {"root": [0, -4], "torso": [2, 1], "front_arm": [-2, 0], "back_arm": [2, 0]}}
       ]
     },
     "humanoid_hit": {
@@ -245,6 +276,7 @@
     "slime_blink": {
       "action": "blink",
       "rig": "slime",
+      "overlay_part": "body",
       "frame_ms": 120,
       "frames": [
         {"swap": {"body": "blink"}}
@@ -303,6 +335,7 @@
     "beast_blink": {
       "action": "blink",
       "rig": "beast",
+      "overlay_part": "head",
       "frame_ms": 120,
       "frames": [
         {"swap": {"head": "blink"}}
@@ -348,6 +381,7 @@
     "flyer_blink": {
       "action": "blink",
       "rig": "flyer",
+      "overlay_part": "torso",
       "frame_ms": 120,
       "frames": [
         {"swap": {"torso": "blink", "front_wing": "up", "back_wing": "up"}}

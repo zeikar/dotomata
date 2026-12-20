@@ -18,7 +18,7 @@ const drop = document.querySelector('#drop');
 const error = document.querySelector('#error');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-let clip, index, request, start, draw, resize, blink, nextBlink;
+let clip, index, request, start, draw, resize, blink, nextBlink, movingEyes;
 let running = false;
 // Body and main too: the stage moves when either recenters, and resize snaps it to device pixels.
 const resizer = new ResizeObserver(() => resize?.());
@@ -58,12 +58,12 @@ function measure(sheet, { cell, actions }) {
   return { bounds, left, top, right, bottom };
 }
 
-function seek(i) {
+function seek(i, position) {
   frames.children[index]?.removeAttribute('aria-current');
   index = (i + clip.frames.length) % clip.frames.length;
   frames.children[index].setAttribute('aria-current', 'true');
   counter.textContent = (index + 1) + ' / ' + clip.frames.length;
-  draw(clip.frames[index]);
+  draw(clip.frames[index], position);
 }
 
 // A blink matches idle frame zero. Align it to a loop boundary so the
@@ -77,7 +77,10 @@ function scheduleBlink(elapsed) {
 function tick(now) {
   const elapsed = Math.max(0, now - start) * speed.value;
   const i = Math.floor(elapsed / clip.frame_ms) % clip.frames.length;
-  if (i !== index) seek(i);
+  const frame = clip.frames[i];
+  const position = movingEyes?.at(frame, elapsed);
+  if (i !== index) seek(i, position);
+  else if (movingEyes) draw(frame, position);
   if (blink && elapsed >= nextBlink) {
     if (elapsed - nextBlink < Math.min(blink.frame_ms, clip.frame_ms)) {
       draw(blink.frames[0]);
@@ -102,6 +105,7 @@ function setPlaying(value) {
     const elapsed = index * clip.frame_ms;
     start = performance.now() - elapsed / speed.value;
     if (blink) scheduleBlink(elapsed);
+    movingEyes?.reset(elapsed);
     request = requestAnimationFrame(tick);
   }
 }
@@ -124,7 +128,7 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
 });
 
-function show(motion, { sheet, clips }, sample) {
+function show(motion, { sheet, clips, movementBlink }, sample) {
   const { bounds, left, top, right, bottom } = measure(sheet, motion);
   const { foot, cell } = motion;
   const idle = clips.get('idle');
@@ -164,17 +168,20 @@ function show(motion, { sheet, clips }, sample) {
   resize();
 
   const ctx = sprite.getContext('2d');
-  let lastFrame;
-  draw = frame => {
-    if (frame === lastFrame) return;
+  let lastFrame, lastPosition;
+  draw = (frame, position) => {
+    if (frame === lastFrame && position === lastPosition) return;
     lastFrame = frame;
+    lastPosition = position;
     ctx.clearRect(0, 0, sprite.width, sprite.height);
     ctx.drawImage(sheet, -frame.x - left, -frame.y - top);
+    if (position) ctx.drawImage(movingEyes.image, position.x - left, position.y - top);
   };
 
   function select(action) {
     clip = action;
     blink = clip === idle ? clips.get('blink') : null;
+    movingEyes = movementBlink(clip);
     sprite.ariaLabel = unit + ' · ' + clip.name;
     for (const button of actions.children) button.ariaPressed = String(button.value === clip.name);
     document.querySelector('#duration').textContent = clip.frame_ms + ' ms';

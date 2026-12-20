@@ -56,7 +56,35 @@
           "x": 0,
           "y": 96
         }
-      ]
+      ],
+      "overlay": {
+        "x": 56,
+        "y": 85,
+        "width": 9,
+        "height": 2,
+        "positions": [
+          {
+            "frame": "dewdrop_idle_0",
+            "x": 56,
+            "y": 85
+          },
+          {
+            "frame": "dewdrop_idle_1",
+            "x": 56,
+            "y": 86
+          },
+          {
+            "frame": "dewdrop_idle_2",
+            "x": 56,
+            "y": 87
+          },
+          {
+            "frame": "dewdrop_idle_3",
+            "x": 56,
+            "y": 86
+          }
+        ]
+      }
     },
     {
       "name": "attack",
