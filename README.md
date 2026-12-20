@@ -1,6 +1,6 @@
 # dotomata
 
-**AI pixel art sprite generator for 2D games.** Turn a character description or concept art into an animated sprite sheet. dotomata (*dot + automata*) checks every frame and exports a transparent PNG and a motion JSON with frame positions and timing.
+**AI pixel art sprite generator for 2D games.** Turn a character description or concept art into an animated sprite sheet. dotomata (*dot + automata*) checks every frame and exports a transparent PNG and a motion JSON with frame positions and timing. Every sprite is rebuilt from committed sources and verified pixel for pixel, so AI-generated characters can be version-controlled and checked like code.
 
 [Codex plugin](#install-as-a-codex-plugin) · [Claude Code plugin](#install-as-a-claude-code-plugin) · [Python CLI](#use-the-standalone-cli) · [Unity and web](#play-a-sprite-in-unity-or-on-the-web) · **[Live demo](https://zeikar.dev/dotomata/)**
 
