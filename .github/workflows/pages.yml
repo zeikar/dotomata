@@ -6,6 +6,7 @@ on:
     paths:
       - examples/web/**
       - examples/dewdrop/**
+      - examples/penny/**
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -28,13 +29,15 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/configure-pages@v6
-      - name: Stage the web player and Dewdrop
+      - name: Stage the web player and sample sprites
         run: |
-          mkdir -p _site/dewdrop
+          for sample in dewdrop penny; do
+            mkdir -p "_site/$sample"
+            cp "examples/$sample/$sample"_{motion.json,sheet.png} "_site/$sample/"
+          done
           cp examples/web/{demo.js,dotomata.js,style.css,slime.svg,meadow.webp} _site/
-          cp examples/dewdrop/dewdrop_{motion.json,sheet.png} _site/dewdrop/
           # The player is published one level above its location in examples/.
-          sed 's|\.\./dewdrop/|./dewdrop/|' examples/web/index.html > _site/index.html
+          sed 's|\.\./|./|g' examples/web/index.html > _site/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

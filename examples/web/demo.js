@@ -13,12 +13,12 @@ const speed = document.querySelector('#speed');
 const counter = document.querySelector('#counter');
 const files = document.querySelector('#files');
 const open = document.querySelector('#open');
-const reset = document.querySelector('#reset');
+const samples = [...document.querySelectorAll('[data-sample]')];
 const drop = document.querySelector('#drop');
 const error = document.querySelector('#error');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-let clip, index, request, start, draw, resize;
+let clip, index, request, start, draw, resize, blink, nextBlink;
 let running = false;
 new ResizeObserver(() => resize?.()).observe(stage);
 
@@ -64,9 +64,26 @@ function seek(i) {
   draw(clip.frames[index]);
 }
 
+// A blink matches idle frame zero. Align it to a loop boundary so the
+// character keeps breathing on the same beat, even at slow playback speeds.
+function scheduleBlink(elapsed) {
+  const loop = clip.frame_ms * clip.frames.length;
+  const wait = Math.max(1, Math.round((2000 + Math.random() * 3000) / loop));
+  nextBlink = (Math.floor(elapsed / loop) + wait) * loop;
+}
+
 function tick(now) {
-  const i = Math.floor(Math.max(0, now - start) * speed.value / clip.frame_ms) % clip.frames.length;
+  const elapsed = Math.max(0, now - start) * speed.value;
+  const i = Math.floor(elapsed / clip.frame_ms) % clip.frames.length;
   if (i !== index) seek(i);
+  if (blink && elapsed >= nextBlink) {
+    if (elapsed - nextBlink < Math.min(blink.frame_ms, clip.frame_ms)) {
+      draw(blink.frames[0]);
+    } else {
+      draw(clip.frames[index]);
+      scheduleBlink(elapsed);
+    }
+  }
   request = requestAnimationFrame(tick);
 }
 
@@ -76,8 +93,11 @@ function setPlaying(value) {
   play.classList.toggle('playing', running);
   play.ariaLabel = running ? 'Pause' : 'Play';
   play.title = play.ariaLabel + ' (Space)';
+  draw(clip.frames[index]);
   if (running) {
-    start = performance.now() - index * clip.frame_ms / speed.value;
+    const elapsed = index * clip.frame_ms;
+    start = performance.now() - elapsed / speed.value;
+    if (blink) scheduleBlink(elapsed);
     request = requestAnimationFrame(tick);
   }
 }
@@ -100,8 +120,7 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
 });
 
-async function show(motion, url, sample) {
-  const { sheet, clips } = await loadSheet(motion, url);
+function show(motion, { sheet, clips }, sample) {
   const { bounds, left, top, right, bottom } = measure(sheet, motion);
   const { foot, cell } = motion;
   const idle = clips.get('idle');
@@ -111,7 +130,7 @@ async function show(motion, url, sample) {
   document.querySelector('#unit').textContent = unit;
   document.querySelector('#details').textContent = `${cell.width} × ${cell.height} px · ${count} frames`;
   document.querySelector('.timeline').hidden = false;
-  reset.hidden = sample;
+  for (const button of samples) button.ariaPressed = String(button === sample);
   anchor.hidden = false;
   sprite.width = right - left;
   sprite.height = bottom - top;
@@ -119,7 +138,8 @@ async function show(motion, url, sample) {
   resize = () => {
     const h = stage.clientHeight;
     const ground = foot.y + 1;
-    const fit = Math.min(h * .46 / pose.height, h * .7 / Math.max(1, ground - top),
+    const target = Math.max(1, Math.round(h * .53 / pose.height));
+    const fit = Math.min(target, h * .7 / Math.max(1, ground - top),
       h * .15 / Math.max(1, bottom - ground),
       stage.clientWidth * .46 / Math.max(foot.x - left, right - foot.x));
     const scale = fit < 1 ? fit : Math.floor(fit);
@@ -133,13 +153,17 @@ async function show(motion, url, sample) {
   resize();
 
   const ctx = sprite.getContext('2d');
+  let lastFrame;
   draw = frame => {
+    if (frame === lastFrame) return;
+    lastFrame = frame;
     ctx.clearRect(0, 0, sprite.width, sprite.height);
     ctx.drawImage(sheet, -frame.x - left, -frame.y - top);
   };
 
   function select(action) {
     clip = action;
+    blink = clip === idle ? clips.get('blink') : null;
     sprite.ariaLabel = unit + ' · ' + clip.name;
     for (const button of actions.children) button.ariaPressed = String(button.value === clip.name);
     document.querySelector('#duration').textContent = clip.frame_ms + ' ms';
@@ -194,36 +218,48 @@ document.onfullscreenchange = () => {
   expand.title = expand.ariaLabel = document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen';
 };
 
+// Switching samples can start a new load while the previous image is decoding.
+let loadId = 0;
 async function load(selection) {
-  open.disabled = reset.disabled = true;
+  const id = ++loadId;
+  open.disabled = true;
   error.textContent = '';
-  let url;
+  let motion, url, sample;
   try {
-    if (!selection) {
-      const response = await fetch(document.querySelector('[data-sample]').dataset.sample);
-      if (!response.ok) throw new Error('Cannot load Dewdrop. Serve the examples directory over HTTP.');
-      const motion = await response.json();
-      await show(motion, new URL(motion.sheet, response.url), true);
-      return;
+    if (selection) {
+      const json = selection.filter(file => file.name.endsWith('_motion.json'));
+      if (json.length !== 1) throw new Error('Choose one _motion.json together with its _sheet.png.');
+      motion = JSON.parse(await json[0].text());
+      const sheet = selection.find(file => file.name === motion?.sheet && file.name.endsWith('_sheet.png'));
+      if (!sheet) throw new Error('Choose the matching _sheet.png with your _motion.json.');
+      url = URL.createObjectURL(sheet);
+    } else {
+      sample = samples.find(button => button.value === location.hash.slice(1)) || samples[0];
+      const response = await fetch(sample.dataset.sample);
+      if (!response.ok) throw new Error('Cannot load the sample. Serve the examples directory over HTTP.');
+      motion = await response.json();
+      url = new URL(motion.sheet, response.url);
     }
-    const json = selection.filter(file => file.name.endsWith('_motion.json'));
-    if (json.length !== 1) throw new Error('Choose one _motion.json together with its _sheet.png.');
-    const motion = JSON.parse(await json[0].text());
-    const sheet = selection.find(file => file.name === motion?.sheet && file.name.endsWith('_sheet.png'));
-    if (!sheet) throw new Error('Choose the matching _sheet.png with your _motion.json.');
-    url = URL.createObjectURL(sheet);
-    await show(motion, url, false);
+    const loaded = await loadSheet(motion, url);
+    if (id === loadId) show(motion, loaded, sample);
   } catch (e) {
+    if (id !== loadId) return;
     if (!clip) document.querySelector('#unit').textContent = 'Open a sprite';
     error.textContent = e instanceof SyntaxError ? 'Cannot read the motion JSON. Check its contents.' : e.message;
   } finally {
-    if (url) URL.revokeObjectURL(url);
-    open.disabled = reset.disabled = false;
+    if (selection && url) URL.revokeObjectURL(url);
+    if (id === loadId) open.disabled = false;
   }
 }
 
 open.onclick = () => files.click();
-reset.onclick = () => load();
+for (const button of samples) {
+  button.onclick = () => {
+    history.replaceState(null, '', '#' + button.value);
+    load();
+  };
+}
+window.onhashchange = () => load();
 files.onchange = () => {
   if (files.files.length) load([...files.files]);
   files.value = '';

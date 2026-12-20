@@ -25,6 +25,8 @@ Assets/Dotomata/dewdrop/
   dewdrop_mask.png       optional, for a separate white silhouette
 ```
 
+To try [Penny](https://github.com/zeikar/dotomata/tree/main/examples/penny), copy her files into `Assets/Dotomata/penny/` and run **Create Player** on `penny_sheet.png`. She's 80 pixels tall, so try an orthographic Size of `1`. Use `Play("guard")` to raise her shield and `Play("idle")` to lower it.
+
 Only matching sheets and masks under `Assets/Dotomata/` are processed. Each PNG gets its own motion asset. You can also assign the imported sheet to **Motion** on an existing `DotomataPlayer`. If the menu is unavailable, check the Console for a missing or mismatched JSON, then reimport the PNG.
 
 ## Trigger an action
@@ -41,9 +43,30 @@ public sealed class Slime : MonoBehaviour
 }
 ```
 
-`Play` starts the named action immediately. `idle` loops. `down` and `guard` hold the last frame until the next call. Other actions, including `attack`, `hit` and optional `blink`, return to idle. Trigger a blink occasionally during idle. Use the names present in your JSON.
+`Play` starts the named action immediately. `idle` loops. `down` and `guard` hold the last frame until the next call. Other actions, including `attack`, `hit` and optional `blink`, return to idle. Use the names present in your JSON.
 
 For hit timing, read `player.motion.GetClip("attack")`. The strike starts at `strikeFrame * frameMs` milliseconds from the start of the action. A strike frame of `-1` means there is no strike.
+
+## Blink during idle
+
+The [web demo](https://zeikar.dev/dotomata/#penny) schedules blinks automatically. In Unity, let your game decide when it's safe to blink. Add this coroutine to your component and call `StartCoroutine(nameof(BlinkWhileIdle))` on entering idle. Call `StopCoroutine(nameof(BlinkWhileIdle))` on leaving idle so a blink can't interrupt an attack or guard.
+
+```csharp
+System.Collections.IEnumerator BlinkWhileIdle()
+{
+    var player = GetComponent<DotomataPlayer>();
+    if (!System.Array.Exists(player.motion.clips, clip => clip.name == "blink"))
+        yield break;
+
+    while (true)
+    {
+        yield return new WaitForSeconds(Random.Range(2f, 5f));
+        player.Play("blink");
+    }
+}
+```
+
+Both samples play `blink` for 120 ms and then restart `idle`.
 
 ## Rebuild
 

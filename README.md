@@ -138,7 +138,7 @@ Card art builds a full portrait and a square bust PNG. A background builds one P
 
 ## Play a sprite in Unity or on the web
 
-Keep `<id>_sheet.png` and `<id>_motion.json` together. Both players use the same frame coordinates, timing and foot point. Try [Dewdrop](https://github.com/zeikar/dotomata/tree/main/examples/dewdrop), a five-action slime, without generating anything.
+Keep `<id>_sheet.png` and `<id>_motion.json` together. Both players use the same frame coordinates, timing and foot point. Try [Dewdrop](https://github.com/zeikar/dotomata/tree/main/examples/dewdrop), a slime with five actions, or [Penny](https://github.com/zeikar/dotomata/tree/main/examples/penny), a postal knight with six actions including a shield bash and a guard stance.
 
 **[Unity 6](https://github.com/zeikar/dotomata/tree/main/unity)** — Install the package from this Git URL in Package Manager.
 
@@ -148,7 +148,7 @@ https://github.com/zeikar/dotomata.git?path=/unity
 
 Copy the pair into `Assets/Dotomata/<id>/`. Select the sheet, choose **Assets → dotomata → Create Player** and press Play. The package slices the sheet and plays it on a `SpriteRenderer`.
 
-**[Web demo](https://zeikar.dev/dotomata/)** — Choose an action, then click a frame to pause on that pose. Drop your own pair onto the page or use **Open files**. Both files stay in your browser.
+**[Web demo](https://zeikar.dev/dotomata/)** — Watch either character blink during **Idle**, or try [Penny](https://zeikar.dev/dotomata/#penny) and choose **Attack**. Click a frame to pause on that pose. Drop your own pair onto the page or use **Open files**. Both files stay in your browser.
 
 See the [web example](https://github.com/zeikar/dotomata/tree/main/examples/web) to run it locally or embed the [JavaScript module](https://github.com/zeikar/dotomata/blob/main/examples/web/dotomata.js) in your own page without a framework.
 
@@ -160,4 +160,4 @@ See the [web example](https://github.com/zeikar/dotomata/tree/main/examples/web)
 
 ## License
 
-The code, docs and Dewdrop sample in `examples/dewdrop/` are [MIT](https://github.com/zeikar/dotomata/blob/main/LICENSE). The example art in `docs/images/` shows characters from the author's own game in development and is not covered by the MIT license.
+The code, docs and both samples in `examples/dewdrop/` and `examples/penny/` are [MIT](https://github.com/zeikar/dotomata/blob/main/LICENSE). The example art in `docs/images/` shows characters from the author's own game in development and is not covered by the MIT license.
