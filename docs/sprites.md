@@ -151,7 +151,7 @@ build/sprites/<unit>/             sprite outputs: point paths.output at your eng
 | `candidate_<N>.png` | `generate` | Generated images. Never overwritten. |
 | `generation.json` | `generate` | Every run: prompt, reference, generation count, sha256, height check. `checkpoint` adds adoption and reason; `recheck` rewrites the three height fields. |
 | `ref_*.png`, `ref_*.json` | `reduce` | The size pass's design reference and its record (source candidate, settings, sha256). Commit them: generation records point at them. |
-| `checkpoints.json` | `checkpoint` | Every checkpoint decision with its note and date. |
+| `checkpoints.json` | `checkpoint` | Every checkpoint decision with its note and date; for checkpoint 3 also the hashes of the approved outputs. |
 | `grid.txt`, `palette.json`, `convert.json` | `convert` | The converted grid, palette and the settings used. Never edited by hand. |
 | `fixes.json` | you, `fix --from-png` | Hand fixes. |
 | `parts.json`, `parts_mask.txt`, extra grid files | `parts --init`, `parts --draft-walk`, then you | Parts, joints and the drawings motions need. |
@@ -409,7 +409,7 @@ While moving, the players wait 2 to 5 seconds between blinks. For the blink acti
 | `build <unit>... [--force]` | Writes the six outputs if every check passes. Also refreshes the unit's `art/dot_ref.png` if it has one. | output |
 | `palette-swap <unit>... [--force]` | `build` for a palette-swap unit. | output |
 | `verify [<unit>... \| backgrounds/<id>...] [--convert]` | Rebuilds sprites, card art and backgrounds from source and compares them with the files on disk. No arguments: everything. Read only. | nothing |
-| `checkpoint <unit> [--record N --approve\|--reject --note "..." [--candidate f \| --reference ref_*.png]] [--require N]` | Shows, records or requires a checkpoint. | source |
+| `checkpoint <unit> [--record N --approve\|--reject --note "..." [--candidate f \| --reference ref_*.png]] [--require N]` | Shows, records or requires a checkpoint. Says when the outputs changed since [checkpoint 3 was approved](#recording-checkpoints). | source |
 | `selftest` | The pipeline's own checks; exits non-zero on failure. | temp folder |
 | `art ...`, `bg ...` | Card art and backgrounds ([card-art.md](card-art.md)). | |
 
@@ -546,6 +546,8 @@ dotomata checkpoint <unit> --require 2                              # exit 1 unl
 - `--record 2` and `--record 3` need the previous checkpoint approved.
 - An approval counts only while it is the latest decision for its number and was recorded after the previous number's latest approval. Redoing checkpoint 1 therefore voids checkpoints 2 and 3 until they are made again. The status's `approved` shows exactly this, and decides the next segment.
 - A palette-swap unit records only checkpoint 3, with nothing before it.
+- Approving checkpoint 3 also records what was approved: `outputs` in the entry holds a sha256 of the built sheet's pixels and one of the motion JSON. So build before recording it; without a build the approval counts, with a warning.
+- When the outputs on disk are no longer the approved ones, the status has `changed_since_approval` (`sheet`, `motion` or both) and a warning, which `--require 3` prints too. `approved` stays as recorded: show the person the new GIF and record checkpoint 3 again. An approval recorded before these hashes existed stays valid and says nothing.
 
 ## Generation guardrails
 
@@ -632,7 +634,7 @@ Try [rebuilding the sample project](https://github.com/zeikar/dotomata/tree/main
 
 | File | Covers |
 |---|---|
-| `selftest.py` | Convert expected values; grid estimation on random figures of known block size; each check against a broken input; assembly pixels; `assemble`'s warnings; the motion rules of the real templates; `reduce`, `recheck`, hand fixes; a small unit's `build`, `verify`, `palette-swap`; height and foot checks; `generate` and batches with the fake codex (counting, references, height check, cap, banned names, number reservation, variants, partial failure); checkpoint voiding; PNG pixel comparison; the committed silhouette units; `init` and `--config`. |
+| `selftest.py` | Convert expected values; grid estimation on random figures of known block size; each check against a broken input; assembly pixels; `assemble`'s warnings; the motion rules of the real templates; `reduce`, `recheck`, hand fixes; a small unit's `build`, `verify`, `palette-swap`; height and foot checks; `generate` and batches with the fake codex (counting, references, height check, cap, banned names, number reservation, variants, partial failure); checkpoint voiding, outputs changed since the final approval; PNG pixel comparison; the committed silhouette units; `init` and `--config`. |
 | `selftest_refadopt.py` | Adopting a reduced reference: refusals, records, `convert` and `verify --convert`. |
 | `selftest_rigs.py` | Beast, flyer, bow, walk and run with the real rigs and templates. Covers draw order, breathing, wing beat, strike frames, the air point, height, leg swaps, foot contact, GIF timing and eye and mouth overlays. |
 | `selftest_walkdraft.py` | Walk drafts on two made-up figures: foot row, even steps, outlines, the far leg's shades, a planted staff, a robe in one piece, edited files kept, refusals. |

@@ -400,6 +400,11 @@ def verify_convert(ctx, unit_paths) -> list[str]:
 
 def cmd_checkpoint(ctx, args):
     unit = load_unit(ctx, args.unit)
+    changed = gen_mod.changed_since_approval(ctx, unit) if args.record is None else []
+    if changed and args.require in (None, 3):
+        # On stderr: the status on stdout stays plain JSON.
+        print(f"warning: unit '{unit.id}': outputs changed since checkpoint 3 was approved ({', '.join(changed)}); "
+              "show the new GIF and record checkpoint 3 again", file=sys.stderr)
     if args.require is not None:
         if not gen_mod.is_approved(unit, args.require):
             print(f"unit '{unit.id}': checkpoint {args.require} is not approved; stop and ask the main conversation")
@@ -417,9 +422,12 @@ def cmd_checkpoint(ctx, args):
             entry = gen_mod.append_checkpoint(unit, refadopt.checkpoint_entry(unit, args.reference, args.note or ""))
             print(json_bytes(entry).decode())
             return 0
-        entry = gen_mod.record_checkpoint(unit, args.record, "approved" if args.approve else "rejected",
+        entry = gen_mod.record_checkpoint(ctx, unit, args.record, "approved" if args.approve else "rejected",
                                           args.note or "", args.candidate)
         print(json_bytes(entry).decode())
+        if args.record == 3 and args.approve and "outputs" not in entry:
+            print(f"warning: unit '{unit.id}' is not built, so later changes to its outputs cannot be told from what "
+                  "was approved; build it and record checkpoint 3 again", file=sys.stderr)
         return 0
     calls, candidates = build_mod.generation_calls(unit)
     status = {str(k): v for k, v in sorted(gen_mod.checkpoint_status(unit).items())}
@@ -428,7 +436,8 @@ def cmd_checkpoint(ctx, args):
     approved = {str(n): gen_mod.is_approved(unit, n) for n in (1, 2, 3)}
     print(json_bytes({"unit": unit.id, "image_generation_calls": calls,
                       "cap": ctx.project["generation"]["cap_per_unit"], "candidates": candidates,
-                      "approved": approved, "checkpoints": status}).decode())
+                      "approved": approved, **({"changed_since_approval": changed} if changed else {}),
+                      "checkpoints": status}).decode())
     return 0
 
 

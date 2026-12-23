@@ -641,6 +641,73 @@ def test_build_verify(tmp: Path, real: dict) -> None:
     expect_error(lambda: load_art(ctx, load_unit(ctx, "T001")), "added 'torso' cell (1,2) is already part of that layer")
 
 
+def test_stale_approval(tmp: Path, real: dict) -> None:
+    root = tmp / "repo"
+    write_tiny_tree(root, tiny_project(real))
+    out = root / real["paths"]["output"] / "T002"
+    sheet, motion = out / "T002_sheet.png", out / "T002_motion.json"
+    base, colors = root / "sprites/source/T001/unit.json", root / "sprites/source/T002/palette_map.json"
+
+    def approve() -> tuple[dict, str]:
+        r = run_cli(root, "checkpoint", "T002", "--record", "3", "--approve", "--note", "looks right")
+        expect(r.returncode == 0, f"approval failed: {r.stderr}")
+        return json.loads(r.stdout), r.stderr
+
+    def build() -> None:
+        r = run_cli(root, "palette-swap", "T002", "--force")
+        expect(r.returncode == 0, f"build failed: {r.stdout}{r.stderr}")
+
+    def check(changed: list[str], when: str) -> None:
+        r, req = run_cli(root, "checkpoint", "T002"), run_cli(root, "checkpoint", "T002", "--require", "3")
+        status = json.loads(r.stdout)
+        expect(status.get("changed_since_approval", []) == changed and status["approved"]["3"] and req.returncode == 0,
+               f"{when}: {status}")
+        for err in (r.stderr, req.stderr):
+            expect(("changed since checkpoint 3" in err) == bool(changed), f"{when}: warning {err!r}")
+
+    # Approved without a build: a record like the ones from before the hashes. It never says anything.
+    entry, err = approve()
+    expect("outputs" not in entry and "not built" in err, f"approval without a build: {entry} {err}")
+    build()
+    check([], "a record without hashes")
+    entry, err = approve()
+    expect(set(entry["outputs"]) == {"sheet_pixels_sha256", "motion_sha256"} and not err, f"approval {entry} {err}")
+    check([], "just approved")
+    # The same pixels packed differently and other line ends are what a second machine writes.
+    good = sheet.read_bytes(), motion.read_bytes()
+    buf = io.BytesIO()
+    Image.open(io.BytesIO(good[0])).save(buf, format="PNG", compress_level=1)
+    expect(buf.getvalue() != good[0], "the PNG was not packed differently")
+    sheet.write_bytes(buf.getvalue())
+    motion.write_bytes(good[1].replace(b"\n", b"\r\n"))
+    check([], "same pixels, other bytes")
+    sheet.write_bytes(good[0][:-20])
+    check(["sheet"], "a damaged sheet")
+
+    colors.write_bytes(json_bytes({"colors": {"#3050a0": "#a03051"}}))
+    build()
+    check(["sheet"], "another colour")
+    data = json.loads(base.read_text())
+    data["overrides"]["attack"]["frame_ms"] = 90
+    base.write_bytes(json_bytes(data))
+    build()
+    check(["sheet", "motion"], "another colour and timing")
+    colors.write_bytes(json_bytes({"colors": {"#3050a0": "#a03050"}}))
+    build()
+    check(["motion"], "another timing")
+    approve()
+    check([], "approved again")
+    sheet.unlink()
+    check([], "nothing built to compare")
+    build()
+    base.write_bytes(json_bytes({**data, "overrides": {}}))
+    build()
+    r = run_cli(root, "checkpoint", "T002", "--record", "3", "--reject", "--note", "too fast")
+    expect("outputs" not in json.loads(r.stdout), "a rejection recorded hashes")
+    r = run_cli(root, "checkpoint", "T002")
+    expect("changed_since_approval" not in r.stdout and not r.stderr, f"a rejected unit has no approval: {r.stdout}")
+
+
 def test_motion_warnings(tmp: Path, real: dict) -> None:
     """assemble's warnings: cells below the foot row, holes and loose pieces against the rest pose,
     added cells that show at rest."""
@@ -1438,6 +1505,8 @@ def run(config: Path | None = None) -> int:
         ("fix: edit list counts and edited PNG", lambda tmp: test_fixes(real_ctx)),
         ("fix: fixed_edit.png round trip through --from-png", lambda tmp: test_fix_roundtrip(tmp, real_ctx.project)),
         ("build/verify/palette-swap/parts on a tiny unit", lambda tmp: test_build_verify(tmp, real_ctx.project)),
+        ("checkpoint: outputs changed since the final approval are named; old records say nothing",
+         lambda tmp: test_stale_approval(tmp, real_ctx.project)),
         ("build: height excludes, feet and airborne, reference unit", lambda tmp: test_build_checks(tmp, real_ctx.project)),
         ("assemble warnings: below the foot row, holes and pieces against the rest pose, added cells at rest",
          lambda tmp: test_motion_warnings(tmp, real_ctx.project)),

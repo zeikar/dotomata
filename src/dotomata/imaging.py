@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import math
 
@@ -29,6 +30,15 @@ def same_png(a: bytes, b: bytes) -> bool:
     except (OSError, SyntaxError, ValueError):  # Pillow raises SyntaxError for a bad chunk CRC
         return False
     return ia.mode == ib.mode and ia.size == ib.size and np.array_equal(np.asarray(ia), np.asarray(ib))
+
+
+def pixels_sha256(data: bytes) -> str:
+    """Hash of what same_png compares. A file it would not accept is hashed as it is, so it matches no good one."""
+    try:
+        im = _checked_png(data)
+    except (OSError, SyntaxError, ValueError):
+        return hashlib.sha256(data).hexdigest()
+    return hashlib.sha256(f"{im.mode} {im.size[0]}x{im.size[1]} ".encode() + np.asarray(im).tobytes()).hexdigest()
 
 
 def _checked_png(data: bytes) -> Image.Image:

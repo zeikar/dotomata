@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .build import reference_height
+from .build import output_hashes, reference_height
 from .codexrun import Target, check_batch, checked_prompt, display_path, run_batch, write_sheet
 from .common import Context, SpriteError, Unit, drawn_height, json_bytes, read_json, sha256_file
 from .convert import convert_image
@@ -322,6 +322,17 @@ def is_approved(unit: Unit, number: int) -> bool:
     return is_approved(unit, number - 1) and position > latest[number - 1][0]
 
 
+def changed_since_approval(ctx: Context, unit: Unit) -> list[str]:
+    """Which built outputs ("sheet", "motion") are no longer the ones approved at checkpoint 3. Empty when nothing is
+    built, 3 is not approved, or its record is older than the hashes: then there is nothing to compare."""
+    approved = checkpoint_status(unit).get(3, {}).get("outputs")
+    now = output_hashes(ctx, unit) if approved and is_approved(unit, 3) else None
+    if now is None:
+        return []
+    return [name for name, key in (("sheet", "sheet_pixels_sha256"), ("motion", "motion_sha256"))
+            if approved.get(key) != now[key]]
+
+
 def adopted_source(unit: Unit) -> tuple[Path, dict]:
     """The image adopted at checkpoint 1 and its entry: an AI candidate, or a
     reduced reference adopted as the fallback (entry kind "reduced-ref")."""
@@ -331,7 +342,7 @@ def adopted_source(unit: Unit) -> tuple[Path, dict]:
     return unit.source / (e.get("candidate") or e["reference"]), e
 
 
-def record_checkpoint(unit: Unit, number: int, decision: str, note: str, candidate: str | None) -> dict:
+def record_checkpoint(ctx: Context, unit: Unit, number: int, decision: str, note: str, candidate: str | None) -> dict:
     if number not in (1, 2, 3):
         raise SpriteError(f"checkpoint must be 1, 2 or 3 (got {number})")
     if not note.strip():
@@ -355,8 +366,11 @@ def record_checkpoint(unit: Unit, number: int, decision: str, note: str, candida
         hit[-1]["adopted"] = decision == "approved"
         hit[-1]["reason"] = note
         gen_path.write_bytes(json_bytes(data))
-    return append_checkpoint(unit, {"checkpoint": number, "decision": decision, "candidate": candidate,
-                                    "note": note, "date": datetime.date.today().isoformat()})
+    entry = {"checkpoint": number, "decision": decision, "candidate": candidate,
+             "note": note, "date": datetime.date.today().isoformat()}
+    if number == 3 and decision == "approved" and (outputs := output_hashes(ctx, unit)):
+        entry["outputs"] = outputs
+    return append_checkpoint(unit, entry)
 
 
 def append_checkpoint(unit: Unit, entry: dict) -> dict:

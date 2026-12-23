@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import tempfile
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from . import checks
 from .assemble import Assembled, action_anchor, assemble_unit, measure_height, stand_anchor, total_offsets
 from .common import (Context, SpriteError, Unit, json_bytes, list_units, load_unit, opaque, parse_hex, read_json,
                      render_rgba, unit_paths_by_id, write_new)
-from .imaging import flatten, gif_bytes, png_bytes, same_png, zoom
+from .imaging import flatten, gif_bytes, pixels_sha256, png_bytes, same_png, zoom
 from .parts import Art, load_art
 
 OUTPUT_SUFFIXES = ("_sheet.png", "_mask.png", "_zoom.png", "_preview.gif", "_motion.json", "_report.json")
@@ -256,6 +257,17 @@ def build_unit(ctx: Context, unit: Unit, out_dir: Path, force: bool) -> list[Pat
         write_new(out_dir / name, data, force=True)
         written.append(out_dir / name)
     return written
+
+
+def output_hashes(ctx: Context, unit: Unit) -> dict[str, str] | None:
+    """What the person approves at checkpoint 3, as built: the sheet's pixels and the motion JSON. None if not built."""
+    folder = ctx.output_dir / unit.path
+    sheet, motion = folder / f"{unit.id}_sheet.png", folder / f"{unit.id}_motion.json"
+    if not (sheet.is_file() and motion.is_file()):
+        return None
+    # A checkout with CRLF line ends is the same motion.
+    text = motion.read_bytes().replace(b"\r\n", b"\n")
+    return {"sheet_pixels_sha256": pixels_sha256(sheet.read_bytes()), "motion_sha256": hashlib.sha256(text).hexdigest()}
 
 
 def verify(ctx: Context, unit_paths: list[str] | None) -> list[str]:
