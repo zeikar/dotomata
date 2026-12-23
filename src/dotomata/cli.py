@@ -29,6 +29,7 @@ from .fixes import append_edits, edit_notes, edits_from_png, load_fixes
 from .imaging import flatten, load_rgba, png_bytes, ruled_zoom, zoom
 from .parts import empty_parts, init_parts, load_art, load_fixed
 from .reduce import reduce_grid, reference_image
+from .walkdraft import draft_walk
 
 
 def preview_dir(ctx: Context, unit_path: str) -> Path:
@@ -280,6 +281,11 @@ def cmd_parts(ctx, args):
         for name in init_parts(ctx, unit, args.force, args.fill):
             print(f"wrote {unit.source / name}")
         return 0
+    if args.draft_walk:
+        for line in draft_walk(ctx, unit, args.force):
+            print(line)
+        print(f"drafts to correct by hand: run assemble {unit.path} and look at every walk frame")
+        return 0
     art = load_art(ctx, unit)
     out = preview_dir(ctx, unit.path)
     h, w = art.fixed.shape
@@ -490,9 +496,13 @@ def main(argv=None, *, native_images=None) -> int:
     f.add_argument("--category")
     f.add_argument("--reason")
 
-    pa = sub.add_parser("parts", help="split into rig parts and equipment layers (--init writes a mask skeleton)")
+    pa = sub.add_parser("parts", help="split into rig parts and equipment layers (--init writes a mask skeleton, "
+                                      "--draft-walk drafts the walk's leg drawings)")
     pa.add_argument("unit")
-    pa.add_argument("--init", action="store_true")
+    mode = pa.add_mutually_exclusive_group()
+    mode.add_argument("--init", action="store_true")
+    mode.add_argument("--draft-walk", action="store_true",
+                      help="humanoid: draft legs_walk0.txt to legs_walk7.txt from the unit's own legs layer, to correct by hand")
     pa.add_argument("--fill", help="with --init: start every opaque mask cell as this rig symbol instead of '?'")
     pa.add_argument("--force", action="store_true")
 

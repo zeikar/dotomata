@@ -147,14 +147,14 @@ build/sprites/<unit>/             sprite outputs: point paths.output at your eng
 
 | Source (`sprites/source/<unit>/`) | Written by | Content |
 |---|---|---|
-| `unit.json` | you | See [`unit.json`](#unitjson). |
+| `unit.json` | you; `parts --draft-walk` adds the walk | See [`unit.json`](#unitjson). |
 | `candidate_<N>.png` | `generate` | Generated images. Never overwritten. |
 | `generation.json` | `generate` | Every run: prompt, reference, generation count, sha256, height check. `checkpoint` adds adoption and reason; `recheck` rewrites the three height fields. |
 | `ref_*.png`, `ref_*.json` | `reduce` | The size pass's design reference and its record (source candidate, settings, sha256). Commit them: generation records point at them. |
 | `checkpoints.json` | `checkpoint` | Every checkpoint decision with its note and date. |
 | `grid.txt`, `palette.json`, `convert.json` | `convert` | The converted grid, palette and the settings used. Never edited by hand. |
 | `fixes.json` | you, `fix --from-png` | Hand fixes. |
-| `parts.json`, `parts_mask.txt`, extra grid files | `parts --init`, then you | Parts, joints and the drawings motions need. |
+| `parts.json`, `parts_mask.txt`, extra grid files | `parts --init`, `parts --draft-walk`, then you | Parts, joints and the drawings motions need. |
 | `palette_map.json` | you | Palette-swap units only: base colour to new colour. |
 
 | Output (`build/sprites/<unit>/`, written by `build`) | Content |
@@ -282,7 +282,7 @@ What each default template moves (`offsets` per layer). Where two overlapping la
 - One big action: `sword_slash`, `shield_bash`, `staff_cast` or `bow_shot`.
 - `shield_bash` and `staff_cast` move the body and front arm together; `shield_bash` pushes `root` forward (+x) to strike with the shield.
 - `staff_cast` lifts the front arm up to `[4, -5]` against the torso, which detaches a drawn arm from the shoulder: staff units draw the raised arm as swaps (`front_arm@half` for frames 1 and 4, `front_arm@lift` for frames 2 and 3) and put them in their `overrides`. Keep the template's offset, which also lifts the staff on the hand, and draw each swap so the arm meets the shoulder after that offset.
-- **A staff resting on the ground** hangs on the hand, so lowering the torso pushes it below the foot row. This happens by 1, 2 and 1 rows on idle frames 1 to 3, by 1 on frame 0 of `humanoid_hit` and `staff_cast`, and by 2 (walk) or 3 (run) on frames 1 and 5. The foot-row check looks only at the legs, so check the [warnings](#warnings) from `assemble`. Cancel the drop with `staff` offsets in `overrides`, for example `{"offsets": {"staff": [0, -2]}}` on idle frame 2.
+- **A staff resting on the ground** hangs on the hand, so lowering the torso pushes it below the foot row. This happens by 1, 2 and 1 rows on idle frames 1 to 3, by 1 on frame 0 of `humanoid_hit` and `staff_cast`, and by 2 (walk) or 3 (run) on frames 1 and 5. The foot-row check looks only at the legs, so check the [warnings](#warnings) from `assemble`. Cancel the drop with `staff` offsets in `overrides`, for example `{"offsets": {"staff": [0, -2]}}` on idle frame 2. `parts --draft-walk` writes the ones a walk needs.
 - **Two-handed weapons:** the rig hangs a weapon on one hand (the front arm). For a weapon held in both hands, mask the far arm as `back_arm`. In each thrust frame of the `overrides`, give `back_arm` and `weapon` the same offset and leave `front_arm` at 0 (or subtract its offset from `weapon`, which already moves with it); draw `added` cells on `weapon` for the shaft hidden under the front hand. A thrust then needs no swaps.
 - `sword_slash` moves only the body (`root`, `torso`). The arm and blade poses (raised, diagonal, extended) differ too much between characters for offsets to make a swing, so a sword unit draws them as `swaps` and puts them in its `overrides`: one `front_arm@<pose>` and one `weapon@<pose>` per pose, both switched in the same frames (`"swap": {"front_arm": "raise", "weapon": "raise"}`).
 - `bow_shot`: the bow is in the front hand, drawn under the front arm like a staff; the back arm draws the string (`back_arm` offsets): nock, draw, release, with the strike on the release. `root` recoils slightly instead of stepping forward. No arrow is drawn.
@@ -325,7 +325,7 @@ Humanoids can use either cycle or both. In `unit.json`, add the desired entries 
 }
 ```
 
-In `parts.json`, add eight entries to `swaps` per cycle, for example `"legs@walk0": "legs_walk0.txt"`. Use the names in the [template table](#templates). Each file draws the entire `legs` layer on a grid the same size as `grid.txt`. Keep the lowest boot pixel on the original foot row in every drawing, including the two airborne poses.
+In `parts.json`, add eight entries to `swaps` per cycle, for example `"legs@walk0": "legs_walk0.txt"`. Use the names in the [template table](#templates). Each file draws the entire `legs` layer on a grid the same size as `grid.txt`. Keep the lowest boot pixel on the original foot row in every drawing, including the two airborne poses. For a walk, start from [drafts](#drafting-a-walk).
 
 | Cycle | Frames 0 to 3 | Frames 4 to 7 | Timing |
 |---|---|---|---|
@@ -335,6 +335,24 @@ In `parts.json`, add eight entries to `swaps` per cycle, for example `"legs@walk
 The templates swing the arms and lower the torso as the foot takes weight. On run frames 3 and 7, `root` lifts the whole figure by 4 art px. `airborne` only exempts those frames from the foot-row check. Inspect the hips and hand-held gear in `assemble` and adjust the unit's `overrides` if needed.
 
 Rebuild an existing unit with `dotomata build <unit> --force` and update the sheet, mask and motion JSON together. The sheet can grow wider and later rows move down. Both cycles play in place. To keep a planted foot still as the character moves, advance the anchor by the distance the boot travels backwards. For [Penny](../examples/penny/) and [Lumi](../examples/lumi/), advance 5 art px per frame when walking. A run's stride is uneven from frame to frame, so measure the planted boot in each run frame.
+
+#### Drafting a walk
+
+`dotomata parts <unit> --draft-walk` draws a first version of the eight walk files from the unit's own `legs` layer (its `added` cells included). It needs a finished mask and joints, and two feet that are drawn apart.
+
+```sh
+dotomata parts botanist --draft-walk    # legs_walk0.txt to legs_walk7.txt, parts.json, unit.json
+dotomata assemble botanist              # look at every walk frame, correct the files, repeat
+```
+
+- The legs are split along the dark line between them. The one that stands lower is the near leg; with level feet it is the one on the left. Rows move sideways by whole cells to the pose, the boot stays in one piece, the foot on the ground sits on the foot row, and loose cells are dropped. Rows that move apart are closed with the outline colour.
+- Only the unit's own palette is used. The far leg takes, for each colour, a darker palette colour of the same hue; a colour without one stays.
+- A robe or skirt in the `legs` layer (cloth across both legs, much wider than what shows below it) is never split: it follows the torso, swaying by one cell, and the feet take shorter steps under it.
+- The command prints how many art px the planted foot goes back per frame: 5 for an 80 px figure, 3 under a robe, in proportion to the unit's height, and less when the grid is too narrow. Advance the anchor by that much.
+- It lists the files in `parts.json` and adds what the walk needs to `unit.json`: the `walk` action, offsets that keep a held item from sinking below the foot row, and, for a unit with both a shield and a weapon, offsets that keep the weapon in the back hand. An offset the unit already has for that item and frame stays. Both files are written back in the tool's JSON layout.
+- If any of the eight files exists, it stops and writes nothing. `--force` replaces them, hand corrections included.
+
+The result is a draft. The files are ordinary swap files: correct them by hand, commit them, and every build check applies to them as to any other drawing. Look especially at knees and patterned boots on the widest steps, at a thigh with cells missing where a bag or a hand covered it, and at gaps that open beside the swinging arms, which `assemble` lists as see-through holes. The arms come from the template: close those gaps with `added` cells or a smaller arm offset in `overrides`.
 
 ## The motion JSON
 
@@ -386,7 +404,7 @@ While moving, the players wait 2 to 5 seconds between blinks. For the blink acti
 | `reduce <unit> --candidate candidate_N.png [--height H] [--force]` | Size pass: converts the candidate at its own grid, shrinks it to the target height and writes `ref_<H>px_x<block>.png` and its record. The reduced grid goes to `sprites/out/<unit>/ref_*_grid.txt`. | source |
 | `convert <unit> [--candidate f \| --input path] [--preview] [--force]` | Image to `grid.txt`, `palette.json`, `convert.json`. The default input is the image adopted at checkpoint 1. `--preview` writes those three to the preview folder instead, to look at another candidate; they stay there until the next `--preview`. `convert_zoom.png` always goes to the preview folder, rewritten by every `convert`. Prints the grid found, the height with its target and check (judged as `generate` judges candidates), the width against the cell width (with the same warning as `generate`), the cells per colour (a symbol on one or two cells is the first place to look for a stray colour), the pink edge cells, and a warning when the bottom two rows are the same, only the darkest colour, and over a different row (a one-block sole read as two rows). | source |
 | `fix <unit> [--from-png <png> --category c --reason r]` | Applies `fixes.json` and counts fixed cells per category, with their share of the fixed grid's opaque cells (so erasing cells also shrinks the total). Writes `fixed_zoom.png` (on a solid background, to look at; like `convert_zoom.png`, enlarged to at least 600 px on its longer side, with cell numbers along the top and left and, when a cell is at least 5 px, a guide line every 10 cells), `fixed_edit.png` (transparent, enlarged, to edit and hand back) and `fixed.txt`. `--from-png` turns an edited `fixed_edit.png` into edits appended to `fixes.json`. Warns about edits that change no cell and about cells in more than one edit (the last one wins). | preview (and `fixes.json`) |
-| `parts <unit> [--init [--fill <symbol>]] [--force]` | Splits the layers and checks them (`parts_zoom.png`). `--init` writes `parts_mask.txt` (all `?`, or with `--fill` all one rig symbol, e.g. the torso, to paint the other parts over) and a `parts.json` skeleton. Without `--init` it prints each layer's cell count and warns about rig parts with no cells. | preview (`--init`: source) |
+| `parts <unit> [--init [--fill <symbol>] \| --draft-walk] [--force]` | Splits the layers and checks them (`parts_zoom.png`). `--init` writes `parts_mask.txt` (all `?`, or with `--fill` all one rig symbol, e.g. the torso, to paint the other parts over) and a `parts.json` skeleton. `--draft-walk` writes [draft leg drawings for a walk](#drafting-a-walk). Without either it prints each layer's cell count and warns about rig parts with no cells. | preview (`--init`, `--draft-walk`: source) |
 | `assemble <unit>` | Builds every frame and runs every check, writing all outputs to the preview folder only. Also prints the [warnings](#warnings) the checks do not cover, and per action the fewest free columns left and right and rows above the figure inside the cell's empty border, with the frame that has them. | preview |
 | `build <unit>... [--force]` | Writes the six outputs if every check passes. Also refreshes the unit's `art/dot_ref.png` if it has one. | output |
 | `palette-swap <unit>... [--force]` | `build` for a palette-swap unit. | output |
@@ -395,7 +413,7 @@ While moving, the players wait 2 to 5 seconds between blinks. For the blink acti
 | `selftest` | The pipeline's own checks; exits non-zero on failure. | temp folder |
 | `art ...`, `bg ...` | Card art and backgrounds ([card-art.md](card-art.md)). | |
 
-- Nothing is overwritten silently. `convert`, `reduce`, `parts --init`, `build`, `palette-swap`, `art build` and `bg build` refuse to replace existing files unless given `--force`.
+- Nothing is overwritten silently. `convert`, `reduce`, `parts --init`, `parts --draft-walk`, `build`, `palette-swap`, `art build` and `bg build` refuse to replace existing files unless given `--force`.
 - `generate` saves to the next free number. Preview files are rewritten every time.
 
 ## Convert
@@ -617,6 +635,7 @@ Try [rebuilding the sample project](https://github.com/zeikar/dotomata/tree/main
 | `selftest.py` | Convert expected values; grid estimation on random figures of known block size; each check against a broken input; assembly pixels; `assemble`'s warnings; the motion rules of the real templates; `reduce`, `recheck`, hand fixes; a small unit's `build`, `verify`, `palette-swap`; height and foot checks; `generate` and batches with the fake codex (counting, references, height check, cap, banned names, number reservation, variants, partial failure); checkpoint voiding; PNG pixel comparison; the committed silhouette units; `init` and `--config`. |
 | `selftest_refadopt.py` | Adopting a reduced reference: refusals, records, `convert` and `verify --convert`. |
 | `selftest_rigs.py` | Beast, flyer, bow, walk and run with the real rigs and templates. Covers draw order, breathing, wing beat, strike frames, the air point, height, leg swaps, foot contact, GIF timing and eye and mouth overlays. |
+| `selftest_walkdraft.py` | Walk drafts on two made-up figures: foot row, even steps, outlines, the far leg's shades, a planted staff, a robe in one piece, edited files kept, refusals. |
 | `selftest_art.py` | Card art and backgrounds: prompts, `dot_ref.png`, `--from-art`, separate counts and caps, adoption and bust refusals, build and `verify`, placeholders, recolour, cover-fit. |
 | `selftest_native.py` | Codex plugin requests against a fake session record: pictures only from the thread's own record (not another thread's, not a file the model saved), reference checks, the record written run by run and kept when the command is killed, the thread lock, the reply timeout, escaped control characters, height checks, duplicates, failures and caps. |
 | `selftest_provenance.py` | Which picture a run gets, the cause of a refused call, and `invalidate`. |

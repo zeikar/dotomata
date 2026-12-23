@@ -4,7 +4,7 @@ Everything runs on small fixed inputs in a temp tree, with default_config.json
 as the base config. No image is ever generated: a fake codex
 (selftest_data/fake_codex.py) stands in. The card art, background and
 --from-art cases are in selftest_art.py, the beast, flyer, bow and movement cases in
-selftest_rigs.py.
+selftest_rigs.py, the walk drafts in selftest_walkdraft.py.
 """
 
 from __future__ import annotations
@@ -1458,8 +1458,9 @@ def run(config: Path | None = None) -> int:
     from .selftest_provenance import TESTS as PROVENANCE_TESTS
     from .selftest_refadopt import TESTS as REFADOPT_TESTS
     from .selftest_rigs import TESTS as RIG_TESTS
+    from .selftest_walkdraft import TESTS as WALK_DRAFT_TESTS
     tests += [(name, lambda tmp, fn=fn: fn(real_ctx, tmp))
-              for name, fn in RIG_TESTS + ART_TESTS + NATIVE_TESTS + PROVENANCE_TESTS + REFADOPT_TESTS]
+              for name, fn in RIG_TESTS + WALK_DRAFT_TESTS + ART_TESTS + NATIVE_TESTS + PROVENANCE_TESTS + REFADOPT_TESTS]
     failures = 0
     for name, fn in tests:
         with tempfile.TemporaryDirectory(prefix="dotomata-selftest-") as tmp:

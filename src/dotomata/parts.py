@@ -89,7 +89,8 @@ def init_parts(ctx: Context, unit: Unit, force: bool, fill: str | None = None) -
     return written
 
 
-def load_art(ctx: Context, unit: Unit) -> Art:
+def load_art(ctx: Context, unit: Unit, skip_swaps=()) -> Art:
+    """`skip_swaps`: swap keys not to read, because their files are about to be written."""
     swap = unit.data.get("palette_swap")
     if swap:
         return _load_palette_swap(ctx, unit, swap)
@@ -168,6 +169,8 @@ def load_art(ctx: Context, unit: Unit) -> Art:
 
     swaps = {}
     for key, file in spec.get("swaps", {}).items():
+        if key in skip_swaps:
+            continue
         layer, _, name = key.partition("@")
         if layer not in rig_layers(rig) or not name:
             raise SpriteError(f"{what}: bad swap key '{key}' (expected layer@name)")
