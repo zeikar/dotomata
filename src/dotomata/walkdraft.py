@@ -86,6 +86,10 @@ def _seam(cells: np.ndarray, luma: dict, top: int, sole: int, gap: int) -> dict[
         xs = np.nonzero(cells[y] != TRANSPARENT)[0]
         inside = np.arange(xs.min(), xs.max() + 1) if len(xs) else xs
         cost[y, inside[cells[y, inside] == TRANSPARENT]] = 0
+        # A row on one side of the feet's gap is one thigh, the other one covered: the line stays beside it.
+        if len(xs) and (xs.max() < gap or xs.min() > gap):
+            cost[y] = 0
+            cost[y, inside] = 4
     # One sole may be lower than the other: start on the lowest row with both feet.
     both = opaque(cells[:, :gap]).any(axis=1) & opaque(cells[:, gap:]).any(axis=1)
     start = int(np.nonzero(both)[0].max())
@@ -351,7 +355,8 @@ def draft_walk(ctx: Context, unit: Unit, force: bool) -> list[str]:
         if not any(opaque(f[:, :pad]).any() or opaque(f[:, pad + width:]).any() for f in frames):
             break
     else:
-        raise SpriteError(f"{what}: the grid is too narrow for any step")
+        raise SpriteError(f"{what}: the grid is {width} columns wide, too narrow for these legs even at the shortest "
+                          "step; draw the legs@walk files by hand")
 
     for f, name in zip(frames, files.values()):
         write_new(unit.source / name, grid_bytes(f[:, pad:pad + width]), force)

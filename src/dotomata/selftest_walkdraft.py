@@ -144,6 +144,13 @@ def test_split_and_shades() -> None:
     pale = np.array([list(".sssssssss.")] * 12 + [list(".ssss.ssss.")] * 4)
     path = _seam(pale, {"s": 0.6}, 0, 15, 5)
     expect(sorted(path) == list(range(16)) and all(3 <= x <= 7 for x in path.values()), f"seam {path}")
+    # One thigh covered: the visible one stays whole, though the line down its own back is the darkest.
+    rows = [".kttttt........"] * 6 + [".ktttttkttttk.."] * 3 + [".ktttk..kttttk."] * 4
+    for flip in (1, -1):
+        legs = np.array([list(row[::flip]) for row in rows])
+        path = _seam(legs, {"k": 0.0, "t": 0.3}, 0, 12, 7)
+        sides = [(opaque(legs[y, :path[y]]).sum(), opaque(legs[y, path[y] + 1:]).sum()) for y in range(9)]
+        expect(all(set(s) == {0, 6} for s in sides[:6]) and all(min(s) >= 4 for s in sides[6:]), f"split {sides}")
     shades = far_shades({s: tuple(bytes.fromhex(c[1:])) for s, c in PALETTE.items()})
     # The dark red has only the purple and the black below it: it keeps its colour.
     expect({s: shades[s] for s in "ktbrq"} == {"k": "k", "t": "d", "b": "c", "r": "q", "q": "q"}, f"shades {shades}")
@@ -168,7 +175,7 @@ def test_refusals(tmp: Path, real: dict) -> None:
 TESTS = [
     ("draft walk: foot row, even steps, outlines, shades of the same hue, staff, hand work kept",
      lambda real_ctx, tmp: test_trousers(tmp, real_ctx.project)),
-    ("draft walk: the line between the legs, and shades that keep the hue or the colour",
+    ("draft walk: the line between the legs, also with one thigh covered, and shades that keep the hue or the colour",
      lambda real_ctx, tmp: test_split_and_shades()),
     ("draft walk: a robe over the legs moves in one piece with the body", lambda real_ctx, tmp: test_robe(tmp, real_ctx.project)),
     ("draft walk: feet drawn together, another rig, a palette swap and an old config are refused",

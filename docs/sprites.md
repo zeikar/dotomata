@@ -338,14 +338,14 @@ Rebuild an existing unit with `dotomata build <unit> --force` and update the she
 
 #### Drafting a walk
 
-`dotomata parts <unit> --draft-walk` draws a first version of the eight walk files from the unit's own `legs` layer (its `added` cells included). It needs a finished mask and joints, and two feet that are drawn apart.
+`dotomata parts <unit> --draft-walk` draws a first version of the eight walk files from the unit's own `legs` layer (its `added` cells included). It needs a finished mask and joints. When the two feet are not drawn apart, or the grid is too narrow for even the shortest step, it refuses, and you draw the eight files by hand.
 
 ```sh
 dotomata parts botanist --draft-walk    # legs_walk0.txt to legs_walk7.txt, parts.json, unit.json
 dotomata assemble botanist              # look at every walk frame, correct the files, repeat
 ```
 
-- The legs are split along the dark line between them. The one that stands lower is the near leg; with level feet it is the one on the left. Rows move sideways by whole cells to the pose, the boot stays in one piece, the foot on the ground sits on the foot row, and loose cells are dropped. Rows that move apart are closed with the outline colour.
+- The legs are split along the dark line between them. Rows where an apron or a bag covers one thigh go whole to the other leg, and the covered thigh is drawn from the first row that shows it. The leg that stands lower is the near one; with level feet it is the one on the left. Rows move sideways by whole cells to the pose, the boot stays in one piece, the foot on the ground sits on the foot row, and loose cells are dropped. Rows that move apart are closed with the outline colour.
 - Only the unit's own palette is used. The far leg takes, for each colour, a darker palette colour of the same hue; a colour without one stays.
 - A robe or skirt in the `legs` layer (cloth across both legs, much wider than what shows below it) is never split: it follows the torso, swaying by one cell, and the feet take shorter steps under it.
 - The command prints how many art px the planted foot goes back per frame: 5 for an 80 px figure, 3 under a robe, in proportion to the unit's height, and less when the grid is too narrow. Advance the anchor by that much.
