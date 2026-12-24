@@ -59,7 +59,7 @@ namespace Dotomata
             }
             if (eyes != null)
                 eyes.enabled = false;
-            // Idle blinks with its own frame; other looping actions (walk, run) get the eyes laid over them.
+            // Idle blinks with its own frame; other looping actions (walk, run, sit) get the eyes laid over them.
             blink = clip.playback == "loop" && action != "idle"
                 ? Array.Find(motion.clips, c => c.name == "blink" && c.overlay != null)
                 : null;

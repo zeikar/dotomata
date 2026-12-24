@@ -186,6 +186,64 @@ def test_humanoid_movement(tmp: Path, real: dict) -> None:
            f"movement GIF should loop without a hold: {durations}")
 
 
+def test_sit_and_cheer(tmp: Path, real: dict) -> None:
+    ctx = Context(tmp, copy.deepcopy(real))
+    p = ctx.project
+    kind = p["kinds"]["humanoid"]
+    kind.update(cell=[32, 32], height=14, foot=[12, 28])
+    actions = {"idle": "humanoid_idle", "blink": "humanoid_blink", "attack": "sword_slash", "hit": "humanoid_hit",
+               "down": "humanoid_down"}
+    head = ["...aaa..", "...aca..", "...aaa.."]
+    # A figure 14 high: the thighs lie forward on the seat, 3 rows over the soles.
+    seat = ["........"] * 9 + ["...ggggg"] * 2 + ["......g."] * 3
+    swaps = {"legs@sit": seat, "head@blink": [head[0], "...aea..", head[2]] + ["........"] * 11}
+    write_unit(tmp, "camper", "humanoid", head + ["..ebbe.."] * 4 + ["..g..g.."] * 7,
+               ["...hhh.."] * 3 + ["..bttf.."] * 4 + ["..l..l.."] * 7,
+               {"neck": [4, 2], "shoulder": [4, 3], "hand": [5, 6], "hip": [3, 6], "foot": [3, 13]},
+               actions, ["bbbaa"], [2, 0], swaps)
+    unit = load_unit(ctx, "camper")
+    art = load_art(ctx, unit)
+    expect([a.action.name for a in assemble_unit(ctx, unit, art)] == ["idle", "blink", "attack", "hit", "down"],
+           "sit and cheer must be optional")
+
+    unit.data["actions"].update(sit="humanoid_sit", cheer="humanoid_cheer")
+    assembled = assemble_unit(ctx, unit, art)
+    by_name = {a.action.name: a for a in assembled}
+    for name, count, ms, playback in (("sit", 4, 320, "loop"), ("cheer", 6, 90, "hold")):
+        a = by_name[name]
+        expect((len(a.frames), a.action.frame_ms, a.action.strike_frame, a.action.playback) == (count, ms, -1, playback),
+               f"{name} timing")
+        expect(a.foot_bottoms == [28] * count, f"{name} foot rows {a.foot_bottoms}")
+    left, top = 12 - 3, 28 - 13
+    for i, frame in enumerate(by_name["sit"].frames):
+        expect(frame[top + 13, left + 6] == "g", f"sit_{i} legs swap")
+    crown = {n: [int(np.nonzero((f == "a").any(axis=1))[0].min()) - top for f in by_name[n].frames] for n in ("sit", "cheer")}
+    expect(crown == {"sit": [6, 7, 7, 6], "cheer": [3, 1, 0, 0, 2, 0]}, f"breathing and crouch {crown}")
+
+    files, checks = render_outputs(ctx, unit, art, assembled)
+    expect(all(ok for _, ok, _ in checks), f"sit and cheer checks {checks}")
+    clips = {a["name"]: a for a in json.loads(files["camper_motion.json"])["actions"]}
+    eyes = {v["frame"]: v["y"] for v in clips["blink"]["overlay"]["positions"]}
+    expect([eyes.get(f"camper_sit_{i}") for i in range(4)] == [top + 1 + d for d in (6, 7, 7, 6)], f"eyes on sit {eyes}")
+    expect(not any("cheer" in f for f in eyes), f"eyes on cheer {eyes}")
+
+    # The checks hold for both: soles off the foot row, and an action without its drawing.
+    lifted = copy.deepcopy(art)
+    lifted.swaps["legs@sit"] = np.roll(lifted.swaps["legs@sit"], -1, axis=0)
+    _, checks = render_outputs(ctx, unit, lifted)
+    expect(any(name == "feet_on_baseline" and not ok for name, ok, _ in checks), "soles off the foot row not caught")
+    del art.swaps["legs@sit"]
+    expect_error(lambda: assemble_unit(ctx, unit, art), "legs@sit")
+    # Without a playback table the seat still loops in the GIF, by its name.
+    del p["playback"]
+    files, _ = render_outputs(ctx, unit)
+    with Image.open(io.BytesIO(files["camper_preview.gif"])) as gif:
+        durations = [frame.info["duration"] for frame in ImageSequence.Iterator(gif)]
+    # The GIF joins equal frames, so the time is counted: every breath in full, with no hold after it.
+    expect(sum(d for d in durations if d % 320 == 0) == 320 * 4 * p["preview"]["gif_idle_loops"],
+           f"the seat does not loop in the GIF: {durations}")
+
+
 def test_face_overlays(tmp: Path, real: dict) -> None:
     ctx = Context(tmp, copy.deepcopy(real))
     p = ctx.project
@@ -299,6 +357,8 @@ TESTS = [
      lambda real_ctx, tmp: test_face_overlays(tmp, real_ctx.project)),
     ("rigs: optional humanoid walk and run, leg swaps, foot contact and GIF timing",
      lambda real_ctx, tmp: test_humanoid_movement(tmp, real_ctx.project)),
+    ("rigs: optional humanoid sit and cheer, soles on the foot row, breathing, eyes on the seat, playback",
+     lambda real_ctx, tmp: test_sit_and_cheer(tmp, real_ctx.project)),
     ("rigs: beast parts, draw order, breathing and attack template on a fixed grid",
      lambda real_ctx, tmp: test_beast_assembly(real_ctx)),
     ("rigs: flyer draw order, wing swaps and bob, humanoid bow under the front hand and out of the height",

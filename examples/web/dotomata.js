@@ -20,8 +20,8 @@ export async function loadSheet(motion, sheetUrl) {
   const playback = new Map();
   const frames = new Map();
   // Older motion files have no playback field; players then went by these names.
-  const legacy = name => name === 'idle' || name === 'walk' || name === 'run' ? 'loop'
-    : name === 'down' || name === 'guard' ? 'hold' : 'once';
+  const legacy = name => ['idle', 'walk', 'run', 'sit'].includes(name) ? 'loop'
+    : ['down', 'guard', 'cheer'].includes(name) ? 'hold' : 'once';
   const hasOverlays = actions.some(a => a?.overlay != null);
   for (const action of actions) {
     if (typeof action?.name !== 'string' || !action.name || clips.has(action.name) || !positive(action.frame_ms) ||
@@ -70,7 +70,7 @@ export async function loadSheet(motion, sheetUrl) {
   // Both players use the motion clock. A blink can span two or more different leg poses.
   function movementBlink(clip) {
     const eyes = overlays.get('blink');
-    // Idle blinks with its own frame; other looping actions (walk, run) get the eyes laid over them.
+    // Idle blinks with its own frame; other looping actions (walk, run, sit) get the eyes laid over them.
     if (!eyes || playback.get(clip.name) !== 'loop' || clip.name === 'idle') return null;
     const duration = clips.get('blink').frame_ms;
     let next;

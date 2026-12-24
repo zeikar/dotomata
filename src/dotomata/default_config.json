@@ -16,8 +16,8 @@
     "boss": {"cell": [128, 128], "height": 112, "foot": [60, 124], "reference_unit": null, "rig": "beast"}
   },
   "height_tolerance": 2,
-  "action_order": ["idle", "blink", "walk", "run", "attack", "hit", "guard", "down"],
-  "frames": {"idle": 4, "blink": 1, "walk": 8, "run": 8, "attack": 6, "hit": 2, "guard": 2, "down": 1},
+  "action_order": ["idle", "blink", "walk", "run", "sit", "attack", "hit", "guard", "cheer", "down"],
+  "frames": {"idle": 4, "blink": 1, "walk": 8, "run": 8, "sit": 4, "attack": 6, "hit": 2, "guard": 2, "cheer": 6, "down": 1},
   "required_actions": {
     "humanoid": ["idle", "attack", "hit", "down"],
     "slime": ["idle", "attack", "hit", "down"],
@@ -28,7 +28,7 @@
   "strike_actions": ["attack"],
   "max_windup_frames": 2,
   "feet_exempt_actions": ["down"],
-  "playback": {"idle": "loop", "walk": "loop", "run": "loop", "guard": "hold", "down": "hold"},
+  "playback": {"idle": "loop", "walk": "loop", "run": "loop", "sit": "loop", "guard": "hold", "cheer": "hold", "down": "hold"},
   "palette": {
     "max_colors": 24,
     "kmeans_k": 26,
@@ -212,6 +212,30 @@
         {"swap": {"legs": "run5"}, "offsets": {"torso": [2, 3], "front_arm": [2, 0], "back_arm": [-2, 0]}},
         {"swap": {"legs": "run6"}, "offsets": {"torso": [2, 0]}},
         {"swap": {"legs": "run7"}, "offsets": {"root": [0, -4], "torso": [2, 1], "front_arm": [-2, 0], "back_arm": [2, 0]}}
+      ]
+    },
+    "humanoid_sit": {
+      "action": "sit",
+      "rig": "humanoid",
+      "frame_ms": 320,
+      "frames": [
+        {"swap": {"legs": "sit"}, "offsets": {"torso": [0, 6]}},
+        {"swap": {"legs": "sit"}, "offsets": {"torso": [0, 7]}},
+        {"swap": {"legs": "sit"}, "offsets": {"torso": [0, 7]}},
+        {"swap": {"legs": "sit"}, "offsets": {"torso": [0, 6]}}
+      ]
+    },
+    "humanoid_cheer": {
+      "action": "cheer",
+      "rig": "humanoid",
+      "frame_ms": 90,
+      "frames": [
+        {"offsets": {"torso": [0, 3], "front_arm": [0, 1]}},
+        {"offsets": {"torso": [0, 1], "front_arm": [0, -3]}},
+        {"offsets": {"front_arm": [0, -6]}},
+        {"offsets": {"front_arm": [0, -6]}},
+        {"offsets": {"torso": [0, 2], "front_arm": [0, -5]}},
+        {"offsets": {"front_arm": [0, -6]}}
       ]
     },
     "humanoid_hit": {

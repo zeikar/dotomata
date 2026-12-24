@@ -253,6 +253,8 @@ What each default template moves (`offsets` per layer). Where two overlapping la
 | `humanoid_idle` | `torso` | |
 | `humanoid_walk` | `torso`, `front_arm`, `back_arm` | `legs@walk0` through `legs@walk7` |
 | `humanoid_run` | `root`, `torso`, `front_arm`, `back_arm` | `legs@run0` through `legs@run7` |
+| `humanoid_sit` | `torso` | `legs@sit`; arm and held-item swaps from the unit's `overrides` |
+| `humanoid_cheer` | `torso`, `front_arm` | arm and held-item swaps from the unit's `overrides` |
 | `humanoid_hit` | `root`, `torso` | |
 | `guard_raise` | `torso`, `front_arm`, `weapon` | |
 | `sword_slash` | `root`, `torso` | arm and blade swaps from the unit's `overrides` |
@@ -279,6 +281,7 @@ What each default template moves (`offsets` per layer). Where two overlapping la
 
 - `humanoid_idle` (torso breathes), `humanoid_hit`, `humanoid_down` (the `down` variant), `guard_raise` (shield up, then held; for units with a shield).
 - Optional [walking and running](#walking-and-running) with eight leg drawings per cycle.
+- Optional [sitting and cheering](#sitting-and-cheering).
 - One big action: `sword_slash`, `shield_bash`, `staff_cast` or `bow_shot`.
 - `shield_bash` and `staff_cast` move the body and front arm together; `shield_bash` pushes `root` forward (+x) to strike with the shield.
 - `staff_cast` lifts the front arm up to `[4, -5]` against the torso, which detaches a drawn arm from the shoulder: staff units draw the raised arm as swaps (`front_arm@half` for frames 1 and 4, `front_arm@lift` for frames 2 and 3) and put them in their `overrides`. Keep the template's offset, which also lifts the staff on the hand, and draw each swap so the arm meets the shoulder after that offset.
@@ -354,6 +357,26 @@ dotomata assemble botanist              # look at every walk frame, correct the 
 
 The result is a draft. The files are ordinary swap files: correct them by hand, commit them, and every build check applies to them as to any other drawing. Look especially at knees and patterned boots on the widest steps, at a thigh with cells missing where a bag or a hand covered it, and at gaps that open beside the swinging arms, which `assemble` lists as see-through holes. The arms come from the template: close those gaps with `added` cells or a smaller arm offset in `overrides`.
 
+### Sitting and cheering
+
+Humanoids can use either pose or both: `"sit": "humanoid_sit"` and `"cheer": "humanoid_cheer"` in the `actions` of `unit.json`. Nothing is exempt: the foot row, the cell border and every other [build check](#build-checks) apply to both. If your config predates these templates, [merge the new entries](config.md#actions-and-frames) first.
+
+**Sitting** (`sit`): 4 frames of 320 ms, a slow breath on a log, a bench or the ground. The legs are drawn once and swapped in on every frame. The torso sits 6 rows lower and sinks one more on frames 1 and 2.
+
+- Draw `legs@sit` on a grid the same size as `grid.txt`: the thigh forward from the hip, the shin down, the soles on the original foot row. A robe or a long coat is drawn in it as the lap. On the ground, the legs lie along the foot row.
+- **Give every unit that may share a seat the same height** from the soles up to the underside of the thigh, and write it down in your project: the background decides where the seat is, and the consumer places the foot point that far below it. For an 80 px figure on a log, 12 art px reads well. A unit whose hip is at another height changes the drop of its `torso` in `overrides`, on all four frames.
+- The arms follow the torso. Rest the hands with swaps in the unit's `overrides`: on the lap, on the knee, or around something held.
+- A held item follows the hand down. A staff or a sword that stands on the ground needs offsets in `overrides` that keep it still while the chest breathes: the opposite of the torso's, per frame. The checks look only at the legs' foot row, so read the [warnings](#warnings) for cells below it.
+
+**Cheering** (`cheer`): 6 frames of 90 ms, a crouch, the arm up, a small second dip and the arm up again. It has no strike. The last frame is the raised pose: by default the action holds it, and a consumer that wants the figure back plays `idle`.
+
+- The feet stay on the foot row. A hop belongs to the consumer: leave the ground after frame 0, the crouch, and be back by frame 4, the landing.
+- The template lifts the front arm by up to 6 rows. That pulls a drawn arm off the shoulder, so draw the raised arm as swaps (for example `front_arm@half` on frame 1 and `front_arm@lift` on frames 2 to 5) and put them in `overrides`, as for `staff_cast`. A sword arm needs a swap for the blade too. For a cheer with the other arm, set the `front_arm` offsets to `[0, 0]` and swap `back_arm`.
+- A raised staff leaves the ground, and may reach the top of the cell: `assemble` prints the free cells of each action.
+- Closed eyes on the highest frames (`head@blink`) read as joy.
+
+The [eye overlay](#expression-overlays) works on `sit` as on a walk. A cheer is over too soon for it.
+
 ## The motion JSON
 
 The [Unity package](../unity/README.md) and [web player](../examples/web/README.md) show how to load `<id>_sheet.png` with `<id>_motion.json`. The JSON gives the frame positions and timing.
@@ -380,19 +403,19 @@ The [Unity package](../unity/README.md) and [web player](../examples/web/README.
 - `foot` identifies the same pixel in every cell. The example players anchor the unit at that pixel's bottom-left corner. In top-left coordinates this is `(foot.x, foot.y + 1)`. In bottom-left coordinates it is `(foot.x, cell.height - 1 - foot.y)`.
 - `strike_frame` is `-1` for actions without a strike. `template` names the template that made the action, so a consumer can choose a sound or effect by the kind of attack.
 - `display_scale` is the config's on-screen enlargement hint.
-- `playback` says how to play the action: `loop`, `hold` (stop on the last frame) or `once` (play it, then go back to idle). It comes from the config's [`playback`](config.md#actions-and-frames). Motion files built without the config key (older projects) have none; the example players then loop `idle`, `walk` and `run`, hold `down` and `guard`, and play the rest once.
-- Show `blink` (a `once` action) now and then between two idle loops, in place of idle frame 0, which it matches except for the eyes: for example after a random 2 to 5 seconds of idle, then go back to idle. Played every loop it blinks far too often. During other `loop` actions (walking, running), the web and Unity players use the [eye overlay](#expression-overlays) when available.
+- `playback` says how to play the action: `loop`, `hold` (stop on the last frame) or `once` (play it, then go back to idle). It comes from the config's [`playback`](config.md#actions-and-frames). Motion files built without the config key (older projects) have none; the example players then loop `idle`, `walk`, `run` and `sit`, hold `down`, `guard` and `cheer`, and play the rest once.
+- Show `blink` (a `once` action) now and then between two idle loops, in place of idle frame 0, which it matches except for the eyes: for example after a random 2 to 5 seconds of idle, then go back to idle. Played every loop it blinks far too often. During other `loop` actions (walking, running, sitting), the web and Unity players use the [eye overlay](#expression-overlays) when available.
 - Import the sheet with nearest-neighbour filtering and no compression so the pixels stay crisp.
 
 ### Expression overlays
 
 A single-frame expression can supply a small piece of the sheet to draw over a moving pose. Its [template](config.md#templates) names the swapped part in `overlay_part`. For example, `humanoid_blink` swaps `head@blink` and uses `"overlay_part": "head"`. A mouth pose can use a different head swap and the same setting. Only `blink` is triggered automatically.
 
-The build compares the swapped part to the part in idle frame 0. It crops the changed cells and checks that the shape and the rest of the pose stay the same. It follows the part's rig offsets in `idle`, `walk` and `run`. When a frame uses a different drawing of that part, the original region and a one-cell margin must match in exactly one place. A covered or ambiguous region gets no placement. A pose with no safe crop keeps its full-frame action.
+The build compares the swapped part to the part in idle frame 0. It crops the changed cells and checks that the shape and the rest of the pose stay the same. It follows the part's rig offsets in `idle`, `walk`, `run` and `sit`. When a frame uses a different drawing of that part, the original region and a one-cell margin must match in exactly one place. A covered or ambiguous region gets no placement. A pose with no safe crop keeps its full-frame action.
 
 The optional `overlay` field on an action contains `x`, `y`, `width`, `height` and `positions`. The crop is relative to that action's first cell. Each position names a destination `frame` and gives the top-left `x` and `y` in that cell. Add the source frame's sheet coordinates to read the crop. For example, Lumi's eyes occupy 7 × 4 pixels at (56, 35) in her blink cell and move to (58, 32) in `lumi_run_3`.
 
-While moving, the players wait 2 to 5 seconds between blinks. For the blink action's `frame_ms`, they draw the crop at the current frame's position, skipping frames without one. The movement clock keeps running. Pausing or stepping through the web demo shows the original poses. The sheet, mask and preview GIF keep their original frames. Older motion files without `overlay` still play normally.
+While moving or sitting, the players wait 2 to 5 seconds between blinks. For the blink action's `frame_ms`, they draw the crop at the current frame's position, skipping frames without one. The action's clock keeps running. Pausing or stepping through the web demo shows the original poses. The sheet, mask and preview GIF keep their original frames. Older motion files without `overlay` still play normally.
 
 ## Commands
 
@@ -636,7 +659,7 @@ Try [rebuilding the sample project](https://github.com/zeikar/dotomata/tree/main
 |---|---|
 | `selftest.py` | Convert expected values; grid estimation on random figures of known block size; each check against a broken input; assembly pixels; `assemble`'s warnings; the motion rules of the real templates; `reduce`, `recheck`, hand fixes; a small unit's `build`, `verify`, `palette-swap`; height and foot checks; `generate` and batches with the fake codex (counting, references, height check, cap, banned names, number reservation, variants, partial failure); checkpoint voiding, outputs changed since the final approval; PNG pixel comparison; the committed silhouette units; `init` and `--config`. |
 | `selftest_refadopt.py` | Adopting a reduced reference: refusals, records, `convert` and `verify --convert`. |
-| `selftest_rigs.py` | Beast, flyer, bow, walk and run with the real rigs and templates. Covers draw order, breathing, wing beat, strike frames, the air point, height, leg swaps, foot contact, GIF timing and eye and mouth overlays. |
+| `selftest_rigs.py` | Beast, flyer, bow, walk, run, sit and cheer with the real rigs and templates. Covers draw order, breathing, wing beat, strike frames, the air point, height, leg swaps, foot contact, GIF timing and eye and mouth overlays. |
 | `selftest_walkdraft.py` | Walk drafts on two made-up figures: foot row, even steps, outlines, the far leg's shades, a planted staff, a robe in one piece, edited files kept, refusals. |
 | `selftest_art.py` | Card art and backgrounds: prompts, `dot_ref.png`, `--from-art`, separate counts and caps, adoption and bust refusals, build and `verify`, placeholders, recolour, cover-fit. |
 | `selftest_native.py` | Codex plugin requests against a fake session record: pictures only from the thread's own record (not another thread's, not a file the model saved), reference checks, the record written run by run and kept when the command is killed, the thread lock, the reply timeout, escaped control characters, height checks, duplicates, failures and caps. |

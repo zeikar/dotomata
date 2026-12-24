@@ -125,8 +125,8 @@ namespace Dotomata.Editor
 
         // Older motion files have no playback field; players then went by these names.
         static string LegacyPlayback(string name) =>
-            name == "idle" || name == "walk" || name == "run" ? "loop"
-            : name == "down" || name == "guard" ? "hold" : "once";
+            name == "idle" || name == "walk" || name == "run" || name == "sit" ? "loop"
+            : name == "down" || name == "guard" || name == "cheer" ? "hold" : "once";
 
         SpriteRect[] Slice(Table data, string path, bool isSheet, out string error)
         {

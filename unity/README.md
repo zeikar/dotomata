@@ -43,13 +43,13 @@ public sealed class Slime : MonoBehaviour
 }
 ```
 
-`Play` starts the named action immediately. Each clip plays as the JSON's `playback` says (`clip.playback`): `loop`, `hold` the last frame until the next call, or `once` and return to idle. By default `idle`, `walk` and `run` loop, `down` and `guard` hold, and `attack`, `hit` and optional `blink` play once. Older JSON without the field falls back to those names. Use the names present in your JSON.
+`Play` starts the named action immediately. Each clip plays as the JSON's `playback` says (`clip.playback`): `loop`, `hold` the last frame until the next call, or `once` and return to idle. By default `idle`, `walk`, `run` and `sit` loop, `down`, `guard` and `cheer` hold, and `attack`, `hit` and optional `blink` play once. Older JSON without the field falls back to those names. Use the names present in your JSON.
 
 For hit timing, read `player.motion.GetClip("attack")`. The strike starts at `strikeFrame * frameMs` milliseconds from the start of the action. A strike frame of `-1` means there is no strike.
 
 ## Blinking
 
-During `walk` and `run`, the player automatically blinks after a random wait of 2 to 5 seconds if the motion file includes a [blink overlay](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md#expression-overlays). The importer slices the eyes from the existing blink pose. The player uses a child `SpriteRenderer` to follow the moving face for the blink duration. The body animation continues on its own clock. Older files and white masks keep their original playback.
+During `walk`, `run` and `sit`, the player automatically blinks after a random wait of 2 to 5 seconds if the motion file includes a [blink overlay](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md#expression-overlays). The importer slices the eyes from the existing blink pose. The player uses a child `SpriteRenderer` to follow the moving face for the blink duration. The body animation continues on its own clock. Older files and white masks keep their original playback.
 
 During idle, the game controls blinking. Add this coroutine to your component and call `StartCoroutine(nameof(BlinkWhileIdle))` on entering idle. Call `StopCoroutine(nameof(BlinkWhileIdle))` on leaving idle. An explicit `Play("blink")` starts the full pose and can interrupt movement or combat.
 

@@ -102,6 +102,9 @@ def resolve_action(ctx: Context, name: str, tname: str, rig_name: str, ov: dict,
 
 
 PLAYBACK_MODES = ("loop", "hold", "once")
+# The actions that keep going: an expression's overlay is placed on their frames, and they loop where a config has no
+# playback table.
+LOOPING = ("idle", "walk", "run", "sit")
 
 
 def playback_of(ctx: Context, name: str, what: str) -> str | None:

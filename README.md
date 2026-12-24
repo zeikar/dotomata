@@ -23,7 +23,7 @@
 3. **Pixel grid and palette**: the background is keyed out, the model's pixel grid is found and colours are reduced to a small palette.
 4. **Hand fixes**: cell-level edits in a list (from an agent, or painted by you), counted per category.
 5. **Parts and rig**: each cell is assigned to a part; joints, hidden cells and alternative drawings are added.
-6. **Motions**: templates assemble idle, attack, hit and down, with optional guard and blink. Humanoids can also [walk and run](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md#walking-and-running); `parts --draft-walk` drafts the walk's leg drawings.
+6. **Motions**: templates assemble idle, attack, hit and down, with optional guard and blink. Humanoids can also [walk and run](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md#walking-and-running), and [sit and cheer](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md#sitting-and-cheering); `parts --draft-walk` drafts the walk's leg drawings.
 7. **Output**: sheet, mask, motion JSON and previews, after every check passes.
 
 ## Requirements

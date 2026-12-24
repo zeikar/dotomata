@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from . import checks
-from .assemble import Assembled, action_anchor, assemble_unit, measure_height, stand_anchor, total_offsets
+from .assemble import LOOPING, Assembled, action_anchor, assemble_unit, measure_height, stand_anchor, total_offsets
 from .common import (Context, SpriteError, Unit, json_bytes, list_units, load_unit, opaque, parse_hex, read_json,
                      render_rgba, unit_paths_by_id, write_new)
 from .imaging import flatten, gif_bytes, pixels_sha256, png_bytes, same_png, zoom
@@ -93,7 +93,7 @@ def _overlay(ctx: Context, unit: Unit, art: Art, source: Assembled, assembled: l
     positions = []
     crop = None
     for target, action in zip(assembled, actions):
-        if target.action.name not in ("idle", "walk", "run"):
+        if target.action.name not in LOOPING:
             continue
         ax, ay = action_anchor(ctx, target.action.name, kind, rig, unit.id)
         for i, frame in enumerate(target.action.frames):
@@ -184,7 +184,7 @@ def render_outputs(ctx: Context, unit: Unit, art: Art | None = None,
     for a in assembled:
         # A config without a playback table keeps the names that looped before it.
         loops = (a.action.playback == "loop" if a.action.playback
-                 else a.action.name in ("idle", "walk", "run"))
+                 else a.action.name in LOOPING)
         repeats = preview["gif_idle_loops"] if loops else 1
         hold = 0 if loops or a.action.name == "blink" else preview["gif_hold_last_ms"]
         for _ in range(repeats):
