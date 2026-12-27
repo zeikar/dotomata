@@ -4,7 +4,7 @@
 
 [Codex plugin](#install-as-a-codex-plugin) · [Claude Code plugin](#install-as-a-claude-code-plugin) · [Python CLI](#use-the-standalone-cli) · [Unity and web](#play-a-sprite-in-unity-or-on-the-web) · **[Live demo](https://zeikar.dev/dotomata/)**
 
-![Animated pixel art sprites made with dotomata: two adventurers, a lynx and a tortoise, each idling and then attacking](https://raw.githubusercontent.com/zeikar/dotomata/main/docs/images/demo.gif)
+![Animated pixel art sprites made with dotomata: Penny with a shield and Lumi with a bow idle, blink, walk, run and attack beside Dewdrop, a small slime](https://raw.githubusercontent.com/zeikar/dotomata/main/docs/images/demo.gif)
 
 ![AI concept art to pixel art sprite: card art on the left of each pair, the pixel sprite drawn from it on the right](https://raw.githubusercontent.com/zeikar/dotomata/main/docs/images/art-to-sprite.png)
 
@@ -169,4 +169,4 @@ See the [web example](https://github.com/zeikar/dotomata/tree/main/examples/web)
 
 ## License
 
-The code, docs and sample sprites for Dewdrop, Penny and Lumi are [MIT](https://github.com/zeikar/dotomata/blob/main/LICENSE). The example art in `docs/images/` shows characters from the author's own game in development and is not covered by the MIT license.
+The code, docs and sample sprites for Dewdrop, Penny and Lumi (including `docs/images/demo.gif`) are [MIT](https://github.com/zeikar/dotomata/blob/main/LICENSE). The other images in `docs/images/` show characters from the author's own game in development and are not covered by the MIT license.
