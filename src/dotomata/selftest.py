@@ -515,6 +515,9 @@ def test_motion_rules(real_ctx: Context) -> None:
     expect_error(lambda: resolve({**ctx.project, "playback": {"idle": "bounce"}}), "playback for 'idle' is 'bounce'")
     expect_error(lambda: resolve({**ctx.project, "playback": ["loop"]}), "playback must be an object")
 
+
+def test_config_motion(real_ctx: Context) -> None:
+    """The part `--config` runs on a project's own config, so it expects none of the default values."""
     # Every real template must resolve as the action it is for, and every rig
     # must have a template for each action it requires, so a bad edit to
     # the config fails here before any unit is built.
@@ -533,6 +536,7 @@ def test_motion_rules(real_ctx: Context) -> None:
         for name in required:
             expect(any(t["rig"] == rig and t["action"] == name for t in p["templates"].values()),
                    f"rig {rig} requires {name} but has no template for it")
+            expect(name in p["action_order"], f"rig {rig} requires {name} but action_order does not list it")
     for kind, k in p["kinds"].items():
         expect(k["rig"] is None or k["rig"] in p["rigs"], f"kind {kind} uses unknown rig {k['rig']}")
     # A blink is idle frame 0 with the eyes closed: the engine shows it between two idle loops,
@@ -546,6 +550,12 @@ def test_motion_rules(real_ctx: Context) -> None:
         expect(frame.get("offsets", {}) == rest.get("offsets", {}) and closed and set(closed.values()) == {"blink"}
                and all(layer in p["rigs"][t["rig"]]["parts"] for layer in closed),
                f"template {tname} is not the rig's idle frame 0 with one part swapped to @blink: {frame}")
+
+
+def test_config_motion_own_values(real: dict) -> None:
+    project = {k: v for k, v in real.items() if k != "playback"}
+    project.update(frame_ms=real["frame_ms"] + 10, max_windup_frames=real["max_windup_frames"] + 1)
+    test_config_motion(Context(root=Path("."), project=project))
 
 
 def run_cli(root: Path, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
@@ -1501,7 +1511,10 @@ def run(config: Path | None = None) -> int:
         ("convert: keeps an isolated cell", lambda tmp: test_convert_keeps_isolated(real_ctx)),
         ("checks: each check catches a broken input", lambda tmp: test_checks(real_ctx)),
         ("assemble: offsets, equipment, draw order, swap, replace", lambda tmp: test_assembly(real_ctx)),
-        ("motion: templates, overrides, strike and frame rules, default config", lambda tmp: test_motion_rules(real_ctx)),
+        ("motion: templates, overrides, strike and frame rules", lambda tmp: test_motion_rules(real_ctx)),
+        ("motion: templates, rigs and kinds of the default config", lambda tmp: test_config_motion(real_ctx)),
+        ("motion: a config without playback and with its own timing passes",
+         lambda tmp: test_config_motion_own_values(real_ctx.project)),
         ("fix: edit list counts and edited PNG", lambda tmp: test_fixes(real_ctx)),
         ("fix: fixed_edit.png round trip through --from-png", lambda tmp: test_fix_roundtrip(tmp, real_ctx.project)),
         ("build/verify/palette-swap/parts on a tiny unit", lambda tmp: test_build_verify(tmp, real_ctx.project)),
@@ -1520,7 +1533,7 @@ def run(config: Path | None = None) -> int:
     if config is not None:
         # The project's own config gets the same structural check as the default one.
         own = Context(root=Path("."), project=read_json(config))
-        tests.append((f"motion: templates, rigs and kinds of {config}", lambda tmp: test_motion_rules(own)))
+        tests.append((f"motion: templates, rigs and kinds of {config}", lambda tmp: test_config_motion(own)))
     # Imported here: they build on this module's helpers.
     from .selftest_art import TESTS as ART_TESTS
     from .selftest_native import TESTS as NATIVE_TESTS
