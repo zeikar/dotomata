@@ -355,6 +355,14 @@ def draft_walk(ctx: Context, unit: Unit, force: bool) -> list[str]:
         if not any(opaque(f[:, :pad]).any() or opaque(f[:, pad + width:]).any() for f in frames):
             break
     else:
+        if hem is not None:
+            # The hem sways sideways whatever the step, so a robe that touches the grid's edge leaves it at every step.
+            xs = np.nonzero(hem.any(axis=0))[0]
+            shifts = [hx + s for (hx, _), s in zip(hips, SWAY)]
+            if xs.min() + min(shifts) < 0 or xs.max() + max(shifts) >= width:
+                raise SpriteError(f"{what}: the robe or skirt in the legs layer reaches the edge of the {width}-column "
+                                  "grid, and its sway in the walk takes it outside at any step; draw the legs@walk "
+                                  "files by hand")
         raise SpriteError(f"{what}: the grid is {width} columns wide, too narrow for these legs even at the shortest "
                           "step; draw the legs@walk files by hand")
 

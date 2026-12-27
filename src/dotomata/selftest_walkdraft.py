@@ -28,9 +28,9 @@ def box(cells: np.ndarray, x0: int, x1: int, y0: int, y1: int, fill: str) -> Non
     cells[y0:y1, x0 + 1:x1] = fill
 
 
-def figure(tmp: Path, uid: str, robe: int = 0, far_x: int = 21, far_sole: int = SOLE - 1, **extra) -> Path:
+def figure(tmp: Path, uid: str, robe: int = 0, robe_left: int = 8, far_x: int = 21, far_sole: int = SOLE - 1, **extra) -> Path:
     """A 40 px figure facing right: head, torso, two arms, a staff on the foot row and two booted legs. The leg on
-    the right stands one row higher, so it is the far one. `robe` is the bottom row of a robe over the legs."""
+    the right stands one row higher, so it is the far one. `robe` is the bottom row of a robe over the legs, from column `robe_left`."""
     cells, mask = np.full((H, W), ".", dtype="<U1"), np.full((H, W), ".", dtype="<U1")
 
     def part(symbol: str, x0: int, x1: int, y0: int, y1: int, fill: str) -> None:
@@ -46,7 +46,7 @@ def figure(tmp: Path, uid: str, robe: int = 0, far_x: int = 21, far_sole: int = 
         part("l", x, x + 5, 24, sole - 3, "t")                # the two thighs meet along a dark line
         part("l", x - 1, x + 5, sole - 4, sole, "b")
     if robe:
-        part("l", 8, 33, 24, robe, "r")
+        part("l", robe_left, 33, 24, robe, "r")
         cells[26:32, 20] = "q"                                # a fold, to see that the robe stays whole
     else:
         cells[24:33, 13:27] = "k"
@@ -170,6 +170,8 @@ def test_refusals(tmp: Path, real: dict) -> None:
     old = Context(tmp, copy.deepcopy(real))
     old.project["action_order"].remove("walk")
     expect_error(lambda: draft_walk(old, load_unit(old, "together"), False), "no walk action")
+    figure(tmp, "edge", robe=33, robe_left=0)
+    expect_error(lambda: draft_walk(ctx, load_unit(ctx, "edge"), False), "reaches the edge")
 
 
 TESTS = [
@@ -178,6 +180,6 @@ TESTS = [
     ("draft walk: the line between the legs, also with one thigh covered, and shades that keep the hue or the colour",
      lambda real_ctx, tmp: test_split_and_shades()),
     ("draft walk: a robe over the legs moves in one piece with the body", lambda real_ctx, tmp: test_robe(tmp, real_ctx.project)),
-    ("draft walk: feet drawn together, another rig, a palette swap and an old config are refused",
+    ("draft walk: feet drawn together, a robe at the grid edge, another rig, a palette swap and an old config are refused",
      lambda real_ctx, tmp: test_refusals(tmp, real_ctx.project)),
 ]

@@ -163,7 +163,7 @@ build/sprites/<unit>/             sprite outputs: point paths.output at your eng
 | `<id>_mask.png` | Same layout, white where the sheet is opaque. For hit flashes and tinted silhouettes. |
 | `<id>_motion.json` | Where every frame is and how the actions play. See [The motion JSON](#the-motion-json). |
 | `<id>_zoom.png` | The sheet enlarged on a solid background, for viewing. |
-| `<id>_preview.gif` | Every action in sheet order. Idle, walk and run each play twice by default. |
+| `<id>_preview.gif` | Every action in sheet order. Each `loop` action (idle, walk, run and sit by default) plays twice. |
 | `<id>_report.json` | Colours, height, hand-fixed cells per category, newly drawn cells, generation count, check results. |
 
 ## `unit.json`
@@ -341,7 +341,7 @@ Rebuild an existing unit with `dotomata build <unit> --force` and update the she
 
 #### Drafting a walk
 
-`dotomata parts <unit> --draft-walk` draws a first version of the eight walk files from the unit's own `legs` layer (its `added` cells included). It needs a finished mask and joints. When the two feet are not drawn apart, or the grid is too narrow for even the shortest step, it refuses, and you draw the eight files by hand.
+`dotomata parts <unit> --draft-walk` draws a first version of the eight walk files from the unit's own `legs` layer (its `added` cells included). It needs a finished mask and joints. When the two feet are not drawn apart, a robe or skirt touches the edge of the grid (its sway would take it outside), or the grid is too narrow for even the shortest step, it refuses, and you draw the eight files by hand.
 
 ```sh
 dotomata parts botanist --draft-walk    # legs_walk0.txt to legs_walk7.txt, parts.json, unit.json
@@ -359,7 +359,7 @@ The result is a draft. The files are ordinary swap files: correct them by hand, 
 
 ### Sitting and cheering
 
-Humanoids can use either pose or both: `"sit": "humanoid_sit"` and `"cheer": "humanoid_cheer"` in the `actions` of `unit.json`. Nothing is exempt: the foot row, the cell border and every other [build check](#build-checks) apply to both. If your config predates these templates, [merge the new entries](config.md#actions-and-frames) first.
+Humanoids can use either pose or both: `"sit": "humanoid_sit"` and `"cheer": "humanoid_cheer"` in the `actions` of `unit.json`. Nothing is exempt: the foot row, the cell border and every other [build check](#build-checks) apply to both. If your config predates these templates, [merge the new entries](config.md#actions-and-frames) first. A project that already had its own action named `sit` gets new outputs from this version: it now gets the eye overlay and, without a `playback` table, loops in the GIF; rebuild those units with `build --force` so `verify` passes again. In motion files without `playback`, the example players now loop `sit` and hold `cheer`.
 
 **Sitting** (`sit`): 4 frames of 320 ms, a slow breath on a log, a bench or the ground. The legs are drawn once and swapped in on every frame. The torso sits 6 rows lower and sinks one more on frames 1 and 2.
 
