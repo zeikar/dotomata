@@ -14,4 +14,5 @@ The [README's "What makes it different"](README.md#what-makes-it-different) is t
 
 - Run `uv run dotomata selftest` before committing; CI runs it on every push and pull request.
 - The docs are the specification. A change to commands, config keys, file formats or the motion JSON updates them, the README, and the [web player](examples/web/) and [Unity package](unity/) when they read the changed format.
+- [README.zh-CN.md](README.zh-CN.md) is a short Chinese version of the README. Update it when a change touches what it covers: the features, requirements, install steps, first prompts, outputs, the motion JSON keys it names, engine support or license.
 - Both plugins share `skills/` and `agents/`; host-specific steps live in `skills/references/claude.md` and `skills/references/codex.md`.

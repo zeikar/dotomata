@@ -1,5 +1,7 @@
 # dotomata
 
+**English** | [简体中文](https://github.com/zeikar/dotomata/blob/main/README.zh-CN.md)
+
 **AI pixel art sprite generator for 2D games.** Turn a character description or concept art into an animated sprite sheet. dotomata (*dot + automata*) checks every frame and exports a transparent PNG and a motion JSON with frame positions and timing. Every sprite is rebuilt from committed sources and verified pixel for pixel, so AI-generated characters can be version-controlled and checked like code.
 
 [Codex plugin](#install-as-a-codex-plugin) · [Claude Code plugin](#install-as-a-claude-code-plugin) · [Python CLI](#use-the-standalone-cli) · [Unity and web](#play-a-sprite-in-unity-or-on-the-web) · **[Live demo](https://zeikar.dev/dotomata/)**
@@ -23,7 +25,7 @@
 3. **Pixel grid and palette**: the background is keyed out, the model's pixel grid is found and colours are reduced to a small palette.
 4. **Hand fixes**: cell-level edits in a list (from an agent, or painted by you), counted per category.
 5. **Parts and rig**: each cell is assigned to a part; joints, hidden cells and alternative drawings are added.
-6. **Motions**: templates assemble idle, attack, hit and down, with optional guard and blink. Humanoids can also [walk and run](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md#walking-and-running), and [sit and cheer](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md#sitting-and-cheering); `parts --draft-walk` drafts the walk's leg drawings.
+6. **Motions**: templates assemble idle, attack, hit and down, with optional guard and blink. Humanoids can also [walk and run](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md#walking-and-running), and [sit and cheer](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md#sitting-and-cheering); `parts --draft-walk` drafts the walk's leg drawings. Sprites are side view, facing right.
 7. **Output**: sheet, mask, motion JSON and previews, after every check passes.
 
 ## Requirements
@@ -157,6 +159,8 @@ Copy the pair into `Assets/Dotomata/<id>/`. Select the sheet, choose **Assets �
 
 **[Web demo](https://zeikar.dev/dotomata/)** — Compare **Walk** and **Run** on Penny or Lumi. Both blink without breaking stride. Choose **Attack** to see Penny bash with her shield or Lumi draw her bow. Click a frame to pause on that pose. Drop your own pair onto the page or use **Open files**. Both files stay in your browser.
 
+**Godot 4** — There is no add-on yet. In an `AnimatedSprite2D`'s SpriteFrames panel, make one animation per action and add its frames from the sheet, using the motion JSON's `cell` as the frame size and skipping the empty cells at the end of a row. Set the speed to `1000 / frame_ms` FPS, turn looping off unless `playback` is `loop`, and set the node's texture filter to Nearest.
+
 The web and Unity players reuse a crop of the blink pose. The build records [where the eyes go in each frame](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md#expression-overlays). Only the player chooses when to blink, so rebuilding the same source gives the same output.
 
 See the [web example](https://github.com/zeikar/dotomata/tree/main/examples/web) to run it locally or embed the [JavaScript module](https://github.com/zeikar/dotomata/blob/main/examples/web/dotomata.js) in your own page without a framework.
@@ -166,6 +170,10 @@ See the [web example](https://github.com/zeikar/dotomata/tree/main/examples/web)
 - [Sprites](https://github.com/zeikar/dotomata/blob/main/docs/sprites.md): the workflow, file formats, rigs and templates, commands, checks, guardrails and reproduction.
 - [Card art and backgrounds](https://github.com/zeikar/dotomata/blob/main/docs/card-art.md)
 - [Configuration](https://github.com/zeikar/dotomata/blob/main/docs/config.md): every key of `dotomata.json`.
+
+## Feedback
+
+[Show your characters](https://github.com/zeikar/dotomata/discussions/3), [suggest what to add next](https://github.com/zeikar/dotomata/discussions/4) or [report a bug](https://github.com/zeikar/dotomata/issues). Any language is fine.
 
 ## License
 
